@@ -146,8 +146,8 @@ final class FarbfaecherController extends AbstractController
         $colors = array_intersect_key($stored['colors'], $selected);
         try {
             $result = $this->writer->apply($colors, $stored['label'], $this->getUser()->getUserIdentifier());
-        } catch (BackupException) {
-            return $this->fail($request, $this->translator->trans('farbfaecher.error.backup_failed'));
+        } catch (BackupException $ex) {
+            return $this->backupFailed($request, $ex);
         }
         $this->sessionStore->forgetPlan($plan);
 
@@ -170,8 +170,8 @@ final class FarbfaecherController extends AbstractController
         $label = $this->translator->trans('farbfaecher.history.undone');
         try {
             $result = $this->writer->restore($backup, $label, $this->getUser()->getUserIdentifier());
-        } catch (BackupException) {
-            return $this->fail($request, $this->translator->trans('farbfaecher.error.backup_failed'));
+        } catch (BackupException $ex) {
+            return $this->backupFailed($request, $ex);
         }
         $this->sessionStore->forgetUndo($backup);
 
@@ -194,8 +194,8 @@ final class FarbfaecherController extends AbstractController
         $label = $this->translator->trans('farbfaecher.history.restored');
         try {
             $result = $this->writer->restore($backup, $label, $this->getUser()->getUserIdentifier());
-        } catch (BackupException) {
-            return $this->fail($request, $this->translator->trans('farbfaecher.error.backup_failed'));
+        } catch (BackupException $ex) {
+            return $this->backupFailed($request, $ex);
         }
 
         return $this->done($request, $this->restoredMessage($result), $result);
@@ -283,6 +283,13 @@ final class FarbfaecherController extends AbstractController
         $this->addFlash('kpu_result', $message);
 
         return $this->redirectToRoute('farbfaecher');
+    }
+
+    private function backupFailed(Request $request, BackupException $ex): Response
+    {
+        $this->logException($ex);
+
+        return $this->fail($request, $this->translator->trans('farbfaecher.error.backup_failed'));
     }
 
     private function fail(Request $request, string $message): Response

@@ -72,13 +72,7 @@ final class ColorWriter
             $this->entityManager->persist($entity);
         }
 
-        try {
-            $this->entityManager->flush();
-        } catch (\Throwable $ex) {
-            // nothing was changed, so the history must not show it
-            unlink($this->backupFile($backupId));
-            throw $ex;
-        }
+        $this->entityManager->flush();
 
         return new WriteResult(\count($backup), $backupId);
     }
@@ -176,9 +170,9 @@ final class ColorWriter
     private function writeBackup(array $data): string
     {
         $dir = $this->getDirectory();
-        // "@": the failure is reported by the exception
+        // "@": the exception reports the failure with its reason
         if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
-            throw new BackupException('Cannot create backup directory ' . $dir);
+            throw new BackupException('Cannot create backup directory ' . $dir . ': ' . $this->lastError());
         }
 
         $id = 'backup-' . (new \DateTimeImmutable())->format('Ymd-His') . '-' . bin2hex(random_bytes(3));
@@ -187,11 +181,17 @@ final class ColorWriter
 
         // a full disk writes only a part
         if (@file_put_contents($file, $json) !== \strlen($json)) {
+            $reason = $this->lastError();
             @unlink($file);
-            throw new BackupException('Cannot write backup ' . $file);
+            throw new BackupException('Cannot write backup ' . $file . ': ' . $reason);
         }
 
         return $id;
+    }
+
+    private function lastError(): string
+    {
+        return error_get_last()['message'] ?? 'unknown reason';
     }
 
     private function backupFile(string $backupId): string
