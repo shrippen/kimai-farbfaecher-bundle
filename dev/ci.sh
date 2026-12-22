@@ -137,7 +137,7 @@ echo "ok restore"
 backups="$KIMAI/var/data/farbfaecher"
 mv "$backups" "$backups.aside"
 touch "$backups"
-apply_plan
+apply_plan && fail "apply without a backup"
 rm "$backups"
 mv "$backups.aside" "$backups"
 test "$(colors)" = "$before" || fail "colors changed without a backup"
