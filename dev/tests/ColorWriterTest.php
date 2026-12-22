@@ -1,0 +1,129 @@
+<?php
+
+/*
+ * This file is part of the "FarbfaecherBundle" for Kimai.
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KimaiPlugin\FarbfaecherBundle\Tests;
+
+use App\Entity\Customer;
+use App\Kernel;
+use Doctrine\ORM\EntityManagerInterface;
+use KimaiPlugin\FarbfaecherBundle\Service\ColorWriter;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
+
+/**
+ * Writes into Kimai's real database; every test is rolled back.
+ */
+final class ColorWriterTest extends TestCase
+{
+    private Kernel $kernel;
+    private EntityManagerInterface $entityManager;
+    private string $dataDirectory;
+    private ColorWriter $writer;
+
+    protected function setUp(): void
+    {
+        $this->kernel = new Kernel('prod', false);
+        $this->kernel->boot();
+        $this->entityManager = $this->kernel->getContainer()->get('doctrine')->getManager();
+        $connection = $this->entityManager->getConnection();
+        $connection->setNestTransactionsWithSavepoints(true);
+        $connection->beginTransaction();
+
+        $this->dataDirectory = sys_get_temp_dir() . '/farbfaecher-' . bin2hex(random_bytes(4));
+        mkdir($this->dataDirectory);
+        $this->writer = new ColorWriter($this->entityManager, $this->dataDirectory);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->entityManager->getConnection()->rollBack();
+        $this->kernel->shutdown();
+        (new Filesystem())->remove($this->dataDirectory);
+        restore_exception_handler();
+    }
+
+    public function testApplyWritesAndBacksUp(): void
+    {
+        $id = $this->createCustomer('#0000ff');
+
+        $result = $this->writer->apply(['customer:' . $id => '#ABC', 'customer:999999' => '#123456'], 'Label', 'anna');
+
+        self::assertSame(1, $result->count);
+        self::assertSame('#aabbcc', $this->storedColor($id));
+        $backups = $this->writer->listBackups();
+        self::assertCount(1, $backups);
+        self::assertSame([$result->backupId, 'anna', 'Label', 1], [$backups[0]['id'], $backups[0]['user'], $backups[0]['label'], $backups[0]['count']]);
+    }
+
+    public function testSameColorIsNoChange(): void
+    {
+        $id = $this->createCustomer('#0000ff');
+
+        $result = $this->writer->apply(['customer:' . $id => '#0000ff'], 'Label', 'anna');
+
+        self::assertSame([0, null], [$result->count, $result->backupId]);
+        self::assertSame([], $this->writer->listBackups());
+    }
+
+    public function testRestoreAndRestoreAgain(): void
+    {
+        $colored = $this->createCustomer('#0000ff');
+        $empty = $this->createCustomer(null);
+        $applied = $this->writer->apply(['customer:' . $colored => '#ff0000', 'customer:' . $empty => '#00ff00'], 'Label', 'anna');
+
+        $undone = $this->writer->restore((string) $applied->backupId, 'Undo', 'anna');
+
+        self::assertSame([2, 0], [$undone->count, $undone->skipped]);
+        self::assertSame('#0000ff', $this->storedColor($colored));
+        self::assertNull($this->storedColor($empty));
+
+        // the undo is a batch like any other
+        $this->writer->restore((string) $undone->backupId, 'Redo', 'anna');
+        self::assertSame('#ff0000', $this->storedColor($colored));
+        self::assertSame('#00ff00', $this->storedColor($empty));
+    }
+
+    public function testRestoreSkipsWhatChangedSince(): void
+    {
+        $id = $this->createCustomer('#0000ff');
+        $applied = $this->writer->apply(['customer:' . $id => '#ff0000'], 'Label', 'anna');
+        $this->writer->apply(['customer:' . $id => '#00ff00'], 'Later', 'ben');
+
+        $result = $this->writer->restore((string) $applied->backupId, 'Restore', 'anna');
+
+        self::assertSame([0, 1], [$result->count, $result->skipped]);
+        self::assertSame('#00ff00', $this->storedColor($id));
+    }
+
+    public function testBackupIdCannotLeaveTheFolder(): void
+    {
+        file_put_contents($this->dataDirectory . '/secret.json', '{"changes": []}');
+
+        self::assertFalse($this->writer->hasBackup('../secret'));
+    }
+
+    private function createCustomer(?string $color): int
+    {
+        $customer = new Customer('Test ' . bin2hex(random_bytes(4)));
+        $customer->setCountry('DE');
+        $customer->setTimezone('Europe/Berlin');
+        $customer->setColor($color);
+        $this->entityManager->persist($customer);
+        $this->entityManager->flush();
+
+        return (int) $customer->getId();
+    }
+
+    private function storedColor(int $id): ?string
+    {
+        $color = $this->entityManager->getConnection()->fetchOne('SELECT color FROM kimai2_customers WHERE id = ?', [$id]);
+
+        return $color === false ? null : $color;
+    }
+}

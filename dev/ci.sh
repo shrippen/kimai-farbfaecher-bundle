@@ -5,7 +5,8 @@
 #
 #   zip ──► var/plugins/FarbfaecherBundle ──► kimai:reload ──► lint:container / twig / xliff
 #       ──► admin + sample data (dev/seed.php) ──► kimai:farbfaecher:analyze (no critical clash left, no duplicate color)
-#       ──► php -S: login, overview, plan preview, suggest JSON
+#       ──► PHPUnit (dev/tests): color math, planning, writing (rolled back)
+#       ──► php -S: login, overview, plan preview, suggest JSON, apply ──► undo, apply ──► restore
 #
 # env: DATABASE_URL, e.g. mysql://kimai:kimai@127.0.0.1:3306/kimai?charset=utf8mb4&serverVersion=10.11.0-MariaDB
 set -euo pipefail
@@ -51,6 +52,9 @@ php "$HERE/seed.php" | php -r '
 '
 console cache:pool:clear cache.app
 
+step "Tests"
+KIMAI_DIR="$KIMAI" APP_ENV=prod php -d memory_limit=-1 "$KIMAI/vendor/bin/phpunit" -c "$HERE/phpunit.xml"
+
 step "Analysis"
 for strategy in hierarchical distinct; do
     out="$(console kimai:farbfaecher:analyze --limit 0 --plan clashes --strategy "$strategy")"
@@ -86,6 +90,51 @@ check "/en/admin/farbfaecher" "farbfaecher_clashes"
 check "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical" "farbfaecher-plan"
 check "/en/admin/farbfaecher/suggest?type=project&id=1&color=%230000ff" '"suggestions"'
 check "/en/admin/system-config/edit/farbfaecher" "Palette size"
+
+step "Write colors"
+# every color of the three types, to compare states
+colors() { php "$HERE/colors.php"; }
+# post <url> <token> [node key…]: prints the JSON answer
+post() {
+    local url="$1" token="$2" args=() key
+    shift 2
+    for key in "$@"; do args+=(--data-urlencode "ids[]=$key"); done
+    curl -sf -c "$JAR" -b "$JAR" -H 'Accept: application/json' --data-urlencode "_token=$token" "${args[@]}" "$BASE$url"
+}
+json() { php -r '$v = json_decode(stream_get_contents(STDIN), true); foreach (explode(".", $argv[1]) as $k) { $v = $v[$k] ?? ""; } echo $v;' "$1"; }
+page() { curl -sf -c "$JAR" -b "$JAR" "$BASE$1"; }
+
+# apply_plan: applies a fresh plan as the page does, sets $answer
+apply_plan() {
+    local html url token keys
+    html="$(page "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical")"
+    url="$(grep -oE '/en/admin/farbfaecher/apply/[0-9a-f]{12}' <<< "$html" | head -1)"
+    token="$(grep -A1 "$url" <<< "$html" | grep -oE 'name="_token" value="[^"]+"' | head -1 | sed -E 's/.*value="([^"]+)"/\1/')"
+    mapfile -t keys < <(grep -oE 'name="ids\[\]" value="[^"]+"' <<< "$html" | sed -E 's/.*value="([^"]+)"/\1/')
+    test -n "$url" && test -n "$token" && test "${#keys[@]}" -gt 0 || fail "plan page without form"
+    answer="$(post "$url" "$token" "${keys[@]}")" || fail "apply: request failed"
+}
+
+before="$(colors)"
+apply_plan
+test "$(colors)" != "$before" || fail "apply changed nothing"
+echo "ok apply: $(json message <<< "$answer")"
+
+post "$(json undo.url <<< "$answer")" "$(json undo.token <<< "$answer")" > /dev/null || fail "undo: request failed"
+test "$(colors)" = "$before" || fail "undo does not bring back every color"
+echo "ok undo"
+
+apply_plan
+backup="$(json undo.url <<< "$answer" | grep -oE 'backup-[0-9a-f-]+')"
+html="$(page "/en/admin/farbfaecher")"
+grep -q "$backup" <<< "$html" || fail "history without $backup"
+post "/en/admin/farbfaecher/restore/$backup" "$(json undo.token <<< "$answer")" > /dev/null || fail "restore: request failed"
+test "$(colors)" = "$before" || fail "restore does not bring back every color"
+echo "ok restore"
+
+code="$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -H 'Accept: application/json' --data "_token=wrong" "$BASE/en/admin/farbfaecher/restore/$backup")"
+test "$code" = "400" || fail "restore without a valid token: HTTP $code"
+echo "ok token check"
 
 echo
 echo "All checks passed."

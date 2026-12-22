@@ -30,7 +30,7 @@ suggests colours.
 | `Resources/views/`, `Resources/assets/` | Templates and their shared macros; the plugin's stylesheet and the script of the colour field. `Resources/views/_kit/` is the vendored Kimai plugin kit, never edited here. |
 | `Resources/translations/` | All texts, German and English. Generated from `dev/translations.php`, never edited by hand; `kpu.*.xlf` are the kit's texts, vendored. |
 | `FarbfaecherBundle.php`, `DependencyInjection/`, `Resources/config/` | Registration in Kimai: services and routes. |
-| `dev/`, `demo/`, `scripts/`, `tools/` | Not part of the plugin zip: the source of the texts and the end-to-end check in a local Kimai, demo data, release and check scripts. |
+| `dev/`, `demo/`, `scripts/`, `tools/` | Not part of the plugin zip: the source of the texts, the tests (`dev/tests/`) and the end-to-end check in a local Kimai, demo data, release and check scripts. |
 | `docs/` | The landing page. |
 
 ## Layers
@@ -77,7 +77,7 @@ suggests colours.
 
 | Change | Touch |
 |---|---|
-| A rule of how colours are judged or ranked | `Service/ColorEngine.php` (planning: `Service/ColorPlanner.php`); pure math in `Color/`; a test |
+| A rule of how colours are judged or ranked | `Service/ColorEngine.php` (planning: `Service/ColorPlanner.php`); pure math in `Color/`; a test in `dev/tests/` |
 | A new setting | `Configuration/FarbfaecherConfiguration.php`, `EventSubscriber/SystemConfigurationSubscriber.php`, its texts in `dev/translations.php`, README |
 | Something new known about an entry | `Model/ColorNode.php`, `Service/GraphBuilder.php` |
 | A new level of a clash or source of a colour | Its enum in `Model/`, its texts |
@@ -105,5 +105,3 @@ suggests colours.
 - The controller computes the content of the overview itself
   (`AUDIT.md`, finding 9).
 - Some functions and parameters nothing uses (`AUDIT.md`, finding 7).
-- Calculation, planning and writing have no tests of their own; the end-to-end check
-  calls neither apply, undo nor restore (`AUDIT.md`, finding 3).

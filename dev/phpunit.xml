@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Run by dev/ci.sh against an installed Kimai, which brings PHPUnit and the autoloader. -->
+<phpunit bootstrap="tests/bootstrap.php" colors="true" cacheResult="false" failOnWarning="true" failOnRisky="true">
+    <testsuites>
+        <testsuite name="farbfaecher">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>
