@@ -94,17 +94,17 @@ check "/en/admin/system-config/edit/farbfaecher" "Palette size"
 step "Write colors"
 # every color of the three types, to compare states
 colors() { php "$HERE/colors.php"; }
-# post <url> <token> [node key…]: prints the JSON answer
+# post <url> <token> [node key…]: prints the JSON answer, fails on an HTTP error
 post() {
     local url="$1" token="$2" args=() key
     shift 2
     for key in "$@"; do args+=(--data-urlencode "ids[]=$key"); done
-    curl -s -c "$JAR" -b "$JAR" -H 'Accept: application/json' --data-urlencode "_token=$token" "${args[@]}" "$BASE$url"
+    curl -s --fail-with-body -c "$JAR" -b "$JAR" -H 'Accept: application/json' --data-urlencode "_token=$token" "${args[@]}" "$BASE$url"
 }
 json() { php -r '$v = json_decode(stream_get_contents(STDIN), true); foreach (explode(".", $argv[1]) as $k) { $v = $v[$k] ?? ""; } echo $v;' "$1"; }
 page() { curl -sf -c "$JAR" -b "$JAR" "$BASE$1"; }
 
-# apply_plan: applies a fresh plan as the page does, sets $answer
+# apply_plan: applies a fresh plan as the page does, sets $answer, fails on an HTTP error
 apply_plan() {
     local html url token keys
     html="$(page "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical")"
@@ -112,11 +112,11 @@ apply_plan() {
     token="$(grep -A1 "$url" <<< "$html" | grep -oE 'name="_token" value="[^"]+"' | head -1 | sed -E 's/.*value="([^"]+)"/\1/')"
     mapfile -t keys < <(grep -oE 'name="ids\[\]" value="[^"]+"' <<< "$html" | sed -E 's/.*value="([^"]+)"/\1/')
     test -n "$url" && test -n "$token" && test "${#keys[@]}" -gt 0 || fail "plan page without form"
-    answer="$(post "$url" "$token" "${keys[@]}")" || fail "apply: request failed"
+    answer="$(post "$url" "$token" "${keys[@]}")"
 }
 
 before="$(colors)"
-apply_plan
+apply_plan || fail "apply: $answer"
 test "$(colors)" != "$before" || fail "apply changed nothing"
 echo "ok apply: $(json message <<< "$answer")"
 
@@ -124,7 +124,7 @@ post "$(json undo.url <<< "$answer")" "$(json undo.token <<< "$answer")" > /dev/
 test "$(colors)" = "$before" || fail "undo does not bring back every color"
 echo "ok undo"
 
-apply_plan
+apply_plan || fail "apply: $answer"
 backup="$(json undo.url <<< "$answer" | grep -oE 'backup-[0-9a-f-]+')"
 html="$(page "/en/admin/farbfaecher")"
 grep -q "$backup" <<< "$html" || fail "history without $backup"
@@ -135,7 +135,7 @@ echo "ok restore"
 html="$(page "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical")"
 apply_url="$(grep -oE '/en/admin/farbfaecher/apply/[0-9a-f]{12}' <<< "$html" | head -1)"
 for url in "$apply_url" "/en/admin/farbfaecher/undo/$backup" "/en/admin/farbfaecher/restore/$backup"; do
-    answer="$(post "$url" wrong)"
+    answer="$(post "$url" wrong)" && fail "$url accepts a wrong token"
     grep -q "invalid security token" <<< "$answer" || fail "$url with a wrong token: $answer"
 done
 echo "ok token check"
