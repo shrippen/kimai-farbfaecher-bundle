@@ -28,6 +28,8 @@ use Pagerfanta\Adapter\CallbackAdapter;
 final class ColorWriter
 {
     private const PAGE_SIZE = 20;
+    /** older backups are deleted after the next change */
+    private const MAX_BACKUPS = 100;
     private const BACKUP_ID = '/^backup-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$/';
     private const ENTITIES = [
         ColorNode::CUSTOMER => Customer::class,
@@ -86,6 +88,7 @@ final class ColorWriter
         }
 
         $this->entityManager->flush();
+        $this->deleteOldBackups($backupId);
 
         return new WriteResult(\count($backup), $backupId, locked: $locked);
     }
@@ -98,8 +101,7 @@ final class ColorWriter
      */
     public function listBackups(int $page = 1): Pagination
     {
-        $files = glob($this->getDirectory() . '/backup-*.json') ?: [];
-        rsort($files);
+        $files = $this->backupFiles();
 
         $history = new Pagination(new CallbackAdapter(
             static fn (): int => \count($files),
@@ -276,6 +278,31 @@ final class ColorWriter
         }
 
         return $id;
+    }
+
+    /**
+     * Keeps the given backup and the newest of the others. A file that cannot be deleted stays and is tried
+     * again after the next change; the colors are written already.
+     */
+    private function deleteOldBackups(string $newBackupId): void
+    {
+        // the new one is not always the newest by name, e.g. after the clock was set back
+        $others = array_values(array_diff($this->backupFiles(), [$this->backupFile($newBackupId)]));
+        foreach (\array_slice($others, self::MAX_BACKUPS - 1) as $file) {
+            @unlink($file);
+        }
+    }
+
+    /**
+     * @return list<string> paths of the own backups, newest first; other files in the folder are left out
+     */
+    private function backupFiles(): array
+    {
+        $files = glob($this->getDirectory() . '/backup-*.json') ?: [];
+        $own = array_filter($files, static fn (string $file) => preg_match(self::BACKUP_ID, basename($file, '.json')) === 1);
+        rsort($own);
+
+        return $own;
     }
 
     private function lastError(): string

@@ -22,7 +22,7 @@ suggests colours.
 | `Service/ColorEngine.php` | Judges: finds clashes, ranks candidate colours for one entry. |
 | `Service/ColorPlanner.php` | Plans: new colours for many entries at once. |
 | `Service/ColorMap.php` | Places: where every colour sits on the colour map of the overview. |
-| `Service/ColorWriter.php` | Writes: sets colours on Kimai's entities and keeps a backup of every batch for undo and restore; says what a restore would do. |
+| `Service/ColorWriter.php` | Writes: sets colours on Kimai's entities and keeps a backup of each of the newest 100 batches for undo and restore; says what a restore would do. |
 | `Service/ColorScheme.php` | Exchanges: writes the own colours as a YAML file and reads such a file into planned changes. |
 | `Service/SessionStore.php` | Short-lived state in the user's session (the plan waiting for confirmation). |
 | `Controller/` | The pages (overview, plan preview, one batch of the history) and actions (apply, undo, restore, export and import of the colour file, suggest). |

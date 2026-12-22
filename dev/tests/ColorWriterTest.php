@@ -230,6 +230,87 @@ final class ColorWriterTest extends TestCase
         self::assertNull($this->writer->preview('backup-20260101-000000-abcdef'));
     }
 
+    /**
+     * The new backup and the newest 99 of the others stay. Foreign files in the folder are never touched.
+     */
+    public function testKeepsNewestHundredBackups(): void
+    {
+        $dir = $this->fillFolder('backup-20200101-%06d-abcdef.json', 120);
+        $foreign = ['notes.txt', 'backup-old.json', 'backup-20100101-000000-abcdef.json.bak'];
+        foreach ($foreign as $name) {
+            touch($dir . '/' . $name);
+        }
+
+        $result = $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
+
+        $expected = [...$foreign, $result->backupId . '.json'];
+        foreach (range(21, 119) as $number) {
+            $expected[] = sprintf('backup-20200101-%06d-abcdef.json', $number);
+        }
+        sort($expected);
+        self::assertSame($expected, $this->files($dir));
+    }
+
+    /**
+     * Clock set back: every other backup looks newer than the one just written.
+     */
+    public function testNeverDeletesTheBackupJustWritten(): void
+    {
+        $dir = $this->fillFolder('backup-20990101-%06d-abcdef.json', 100);
+
+        $result = $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
+
+        self::assertTrue($this->writer->hasBackup((string) $result->backupId));
+        self::assertCount(100, $this->files($dir));
+    }
+
+    public function testFailedCleanupKeepsTheChange(): void
+    {
+        $dir = $this->fillFolder('backup-20200101-%06d-abcdef.json', 101);
+        // a folder cannot be deleted like a file
+        unlink($dir . '/backup-20200101-000000-abcdef.json');
+        mkdir($dir . '/backup-20200101-000000-abcdef.json');
+        $id = $this->createCustomer('#0000ff');
+
+        $result = $this->writer->apply(['customer:' . $id => '#ff0000'], 'Label', 'anna');
+
+        self::assertSame([1, '#ff0000'], [$result->count, $this->storedColor($id)]);
+        self::assertDirectoryExists($dir . '/backup-20200101-000000-abcdef.json');
+        self::assertFileDoesNotExist($dir . '/backup-20200101-000001-abcdef.json');
+    }
+
+    public function testNoCleanupWithoutAChange(): void
+    {
+        $dir = $this->fillFolder('backup-20200101-%06d-abcdef.json', 101);
+
+        $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#0000ff'], 'Label', 'anna');
+
+        self::assertCount(101, $this->files($dir));
+    }
+
+    /**
+     * @param string $pattern file name with a place for the number
+     * @return string the backup folder
+     */
+    private function fillFolder(string $pattern, int $count): string
+    {
+        $dir = $this->dataDirectory . '/farbfaecher';
+        mkdir($dir);
+        for ($number = 0; $number < $count; $number++) {
+            file_put_contents($dir . '/' . sprintf($pattern, $number), '{"changes": []}');
+        }
+
+        return $dir;
+    }
+
+    /**
+     * @return list<string> sorted names
+     */
+    private function files(string $dir): array
+    {
+        return array_values(array_diff(scandir($dir) ?: [], ['.', '..']));
+    }
+
     public function testHistoryIsPagedNewestFirst(): void
     {
         mkdir($this->dataDirectory . '/farbfaecher');
