@@ -6,7 +6,7 @@
 #   zip ──► var/plugins/FarbfaecherBundle ──► kimai:reload ──► lint:container / twig / xliff
 #       ──► admin + sample data (dev/seed.php) ──► PHPUnit (dev/tests): color math, planning, writing (rolled back)
 #       ──► kimai:farbfaecher:analyze (no critical clash left, no duplicate color)
-#       ──► php -S: login, overview, plan preview, suggest JSON, apply ──► undo, apply ──► restore
+#       ──► php -S: login, overview, plan preview, suggest JSON, apply ──► undo, apply ──► history ──► restore
 #
 # env: DATABASE_URL, e.g. mysql://kimai:kimai@127.0.0.1:3306/kimai?charset=utf8mb4&serverVersion=10.11.0-MariaDB
 set -euo pipefail
@@ -129,6 +129,10 @@ apply_plan || fail "apply: $answer"
 backup="$(json undo.url <<< "$answer" | grep -oE 'backup-[0-9a-f-]+')"
 html="$(page "/en/admin/farbfaecher")"
 grep -q "$backup" <<< "$html" || fail "history without $backup"
+check "/en/admin/farbfaecher/history/$backup" "Is reset"
+code="$(curl -s -o /dev/null -w '%{http_code}' -c "$JAR" -b "$JAR" "$BASE/en/admin/farbfaecher/history/backup-20000101-000000-000000")"
+test "$code" = "404" || fail "unknown backup: HTTP $code"
+echo "ok unknown backup 404"
 post "/en/admin/farbfaecher/restore/$backup" "$(json undo.token <<< "$answer")" > /dev/null || fail "restore: request failed"
 test "$(colors)" = "$before" || fail "restore does not bring back every color"
 echo "ok restore"

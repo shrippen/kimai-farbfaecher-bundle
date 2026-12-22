@@ -16,14 +16,14 @@ suggests colours.
 | Path | Its one task |
 |---|---|
 | `Color/` | Colour math and nothing else: conversions and distance in OKLab (`Oklab`), which colours may be suggested (`ColorStyle`), the candidates on a grid (`CandidatePalette`, `Candidate`). Knows neither Kimai nor the model. |
-| `Model/` | The data the plugin works on, as snapshots: every entry with its colour and where it comes from (`ColorNode`), how close two entries are in daily use (`ColorGraph`), a clash, a planned change, the result of a write. |
+| `Model/` | The data the plugin works on, as snapshots: every entry with its colour and where it comes from (`ColorNode`), how close two entries are in daily use (`ColorGraph`), a clash, a planned change, the result of a write, what a restore would do. |
 | `Configuration/` | The plugin's settings, read from Kimai's system configuration, with their defaults. |
 | `Service/GraphBuilder.php` | Reads: loads customers, projects, activities and their shared use from the database into the model. |
 | `Service/ColorEngine.php` | Judges: finds clashes, ranks candidate colours for one entry. |
 | `Service/ColorPlanner.php` | Plans: new colours for many entries at once. |
-| `Service/ColorWriter.php` | Writes: sets colours on Kimai's entities and keeps a backup of every batch for undo and restore. |
+| `Service/ColorWriter.php` | Writes: sets colours on Kimai's entities and keeps a backup of every batch for undo and restore; says what a restore would do. |
 | `Service/SessionStore.php` | Short-lived state in the user's session (the plan waiting for confirmation). |
-| `Controller/` | The pages (overview, plan preview) and actions (apply, undo, restore, suggest). |
+| `Controller/` | The pages (overview, plan preview, one batch of the history) and actions (apply, undo, restore, suggest). |
 | `Command/` | The console command that analyses and plans. |
 | `Form/` | The plan form; the free colour field that replaces Kimai's colour list in its edit forms. |
 | `EventSubscriber/` | Hooks into Kimai: menu, permissions, page actions, settings page, the "lock colour" field, colour for new entries, stylesheet and script on every page. |

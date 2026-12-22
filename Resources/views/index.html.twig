@@ -189,6 +189,7 @@
                         <td class="{{ datatable_column_class('farbfaecher_history', 'count') }} kpu-num">{{ b.count|amount }}</td>
                         <td class="{{ datatable_column_class('farbfaecher_history', 'actions') }}">
                             {{ widgets.table_actions({
+                                'fas fa-eye': {url: path('farbfaecher_history', {backup: b.id}), title: 'farbfaecher.history.details', translation_domain: 'messages'},
                                 'fas fa-rotate-left': {url: '#', title: 'farbfaecher.history.restore', translation_domain: 'messages', attr: {
                                     'data-kpu-post': path('farbfaecher_restore', {backup: b.id}),
                                     'data-kpu-token': csrf_token('farbfaecher'),

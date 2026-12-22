@@ -13,6 +13,7 @@ use App\Entity\Customer;
 use App\Entity\CustomerMeta;
 use App\Kernel;
 use Doctrine\ORM\EntityManagerInterface;
+use KimaiPlugin\FarbfaecherBundle\Model\RestoreEffect;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorWriter;
 use KimaiPlugin\FarbfaecherBundle\Service\GraphBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -171,6 +172,75 @@ final class ColorWriterTest extends TestCase
         file_put_contents($this->dataDirectory . '/secret.json', '{"changes": []}');
 
         self::assertFalse($this->writer->hasBackup('../secret'));
+    }
+
+    /**
+     * @param \Closure(self, int): void $later what happens after the batch
+     */
+    #[DataProvider('laterStates')]
+    public function testPreviewSaysWhatRestoreDoes(\Closure $later, RestoreEffect $effect, array $counts): void
+    {
+        $id = $this->createCustomer('#0000ff');
+        $applied = $this->writer->apply(['customer:' . $id => '#ff0000'], 'Label', 'anna');
+        $later($this, $id);
+
+        $preview = $this->writer->preview((string) $applied->backupId);
+
+        self::assertNotNull($preview);
+        self::assertSame(['Label', 'anna'], [$preview->label, $preview->user]);
+        $entry = $preview->entries[0];
+        self::assertSame(['customer', '#0000ff', '#ff0000', $effect], [$entry->getType(), $entry->old, $entry->new, $entry->effect]);
+        self::assertSame($effect === RestoreEffect::Reset, $preview->canRestore());
+
+        $result = $this->writer->restore((string) $applied->backupId, 'Restore', 'anna');
+        self::assertSame($counts, [$result->count, $result->skipped, $result->locked]);
+    }
+
+    /**
+     * @return iterable<string, array{0: \Closure(self, int): void, 1: RestoreEffect, 2: array{int, int, int}}>
+     */
+    public static function laterStates(): iterable
+    {
+        yield 'untouched' => [static function (self $t, int $id): void {}, RestoreEffect::Reset, [1, 0, 0]];
+        yield 'old color again' => [static function (self $t, int $id): void { $t->recolor($id, '#0000ff'); }, RestoreEffect::Reverted, [0, 1, 0]];
+        yield 'another color' => [static function (self $t, int $id): void { $t->recolor($id, '#00ff00'); }, RestoreEffect::Changed, [0, 1, 0]];
+        yield 'locked' => [static function (self $t, int $id): void { $t->lock($id); }, RestoreEffect::Locked, [0, 0, 1]];
+        yield 'deleted' => [static function (self $t, int $id): void { $t->delete($id); }, RestoreEffect::Deleted, [0, 1, 0]];
+    }
+
+    /**
+     * apply() never writes such an entry, but a backup file may hold one.
+     */
+    public function testPreviewOfAnUnchangedColor(): void
+    {
+        $id = $this->createCustomer('#0000ff');
+        $this->lock($id);
+        mkdir($this->dataDirectory . '/farbfaecher');
+        $backup = 'backup-20260101-000000-abcdef';
+        $change = ['key' => 'customer:' . $id, 'name' => 'Test', 'old' => '#0000ff', 'new' => '#0000ff'];
+        file_put_contents($this->dataDirectory . '/farbfaecher/' . $backup . '.json', json_encode(['changes' => [$change]]));
+
+        self::assertSame(RestoreEffect::Unchanged, $this->writer->preview($backup)?->entries[0]->effect);
+        $result = $this->writer->restore($backup, 'Restore', 'anna');
+        self::assertSame([0, 0, 0], [$result->count, $result->skipped, $result->locked]);
+    }
+
+    public function testNoPreviewOfAnUnknownBackup(): void
+    {
+        self::assertNull($this->writer->preview('backup-20260101-000000-abcdef'));
+    }
+
+    private function recolor(int $id, string $color): void
+    {
+        $this->writer->apply(['customer:' . $id => $color], 'Later', 'ben');
+    }
+
+    private function delete(int $id): void
+    {
+        $customer = $this->entityManager->find(Customer::class, $id);
+        self::assertNotNull($customer);
+        $this->entityManager->remove($customer);
+        $this->entityManager->flush();
     }
 
     private function createCustomer(?string $color): int

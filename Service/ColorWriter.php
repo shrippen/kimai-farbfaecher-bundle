@@ -15,6 +15,9 @@ use App\Entity\Project;
 use Doctrine\ORM\EntityManagerInterface;
 use KimaiPlugin\FarbfaecherBundle\Color\Oklab;
 use KimaiPlugin\FarbfaecherBundle\Model\ColorNode;
+use KimaiPlugin\FarbfaecherBundle\Model\RestoreEffect;
+use KimaiPlugin\FarbfaecherBundle\Model\RestoreEntry;
+use KimaiPlugin\FarbfaecherBundle\Model\RestorePreview;
 use KimaiPlugin\FarbfaecherBundle\Model\WriteResult;
 
 /**
@@ -115,6 +118,25 @@ final class ColorWriter
     }
 
     /**
+     * What restore() would do with each change of the batch, null for an unknown backup.
+     */
+    public function preview(string $backupId): ?RestorePreview
+    {
+        $data = $this->readBackup($backupId);
+        if ($data === null) {
+            return null;
+        }
+
+        return new RestorePreview(
+            $backupId,
+            (string) ($data['created'] ?? ''),
+            (string) ($data['user'] ?? ''),
+            (string) ($data['label'] ?? ''),
+            array_map($this->judge(...), array_values($data['changes'] ?? [])),
+        );
+    }
+
+    /**
      * Restores the colors from before the given batch. The restore itself is backed up as well.
      * Entities whose color was changed again since then are left alone and counted as skipped.
      *
@@ -130,18 +152,49 @@ final class ColorWriter
         $colors = [];
         $skipped = 0;
         foreach ($data['changes'] ?? [] as $change) {
-            $key = (string) $change['key'];
-            $entity = $this->find($key);
-            if ($entity === null || $entity->getColor() !== ($change['new'] ?? null)) {
+            $entry = $this->judge($change);
+            if ($entry->effect->isSkipped()) {
                 $skipped++;
                 continue;
             }
-            $colors[$key] = $change['old'] ?? null;
+            // apply() leaves unchanged colors alone and counts the locked ones
+            $colors[$entry->key] = $entry->old;
         }
 
         $result = $this->apply($colors, $label, $user);
 
         return new WriteResult($result->count, $result->backupId, $skipped, $result->locked);
+    }
+
+    /**
+     * @param array<string, mixed> $change one entry of a backup
+     */
+    private function judge(array $change): RestoreEntry
+    {
+        $key = (string) $change['key'];
+        $old = $change['old'] ?? null;
+        $new = $change['new'] ?? null;
+        $effect = $this->effect($this->find($key), $old, $new);
+
+        return new RestoreEntry($key, (string) ($change['name'] ?? ''), $old, $new, $effect);
+    }
+
+    private function effect(Customer|Project|Activity|null $entity, ?string $old, ?string $new): RestoreEffect
+    {
+        if ($entity === null) {
+            return RestoreEffect::Deleted;
+        }
+
+        $current = $entity->getColor();
+        $target = $old === null ? null : Oklab::normalizeHex($old);
+        if ($current !== $new) {
+            return $current === $target ? RestoreEffect::Reverted : RestoreEffect::Changed;
+        }
+        if ($current === $target) {
+            return RestoreEffect::Unchanged;
+        }
+
+        return $this->isLocked($entity) ? RestoreEffect::Locked : RestoreEffect::Reset;
     }
 
     /**

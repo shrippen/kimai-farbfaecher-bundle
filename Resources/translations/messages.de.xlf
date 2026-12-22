@@ -10,6 +10,10 @@
         <source>farbfaecher.title_plan</source>
         <target>Farbfächer · Vorschlag</target>
       </trans-unit>
+      <trans-unit id="mijriSd" resname="farbfaecher.title_history">
+        <source>farbfaecher.title_history</source>
+        <target>Farbfächer · Verlauf</target>
+      </trans-unit>
       <trans-unit id="y2rpdb1" resname="farbfaecher.action.settings">
         <source>farbfaecher.action.settings</source>
         <target>Einstellungen</target>
@@ -269,6 +273,50 @@
       <trans-unit id="54lEmAM" resname="farbfaecher.history.restored">
         <source>farbfaecher.history.restored</source>
         <target>Älteren Stand wiederhergestellt</target>
+      </trans-unit>
+      <trans-unit id="-wvvIDk" resname="farbfaecher.history.details">
+        <source>farbfaecher.history.details</source>
+        <target>Änderungen ansehen</target>
+      </trans-unit>
+      <trans-unit id="MFwlArl" resname="farbfaecher.history.entries">
+        <source>farbfaecher.history.entries</source>
+        <target>Geänderte Einträge</target>
+      </trans-unit>
+      <trans-unit id="Q3lnFs9" resname="farbfaecher.history.nothing">
+        <source>farbfaecher.history.nothing</source>
+        <target>Wiederherstellen würde keine Farbe ändern.</target>
+      </trans-unit>
+      <trans-unit id="j8a_GAF" resname="farbfaecher.column.change">
+        <source>farbfaecher.column.change</source>
+        <target>Vorher → Nachher</target>
+      </trans-unit>
+      <trans-unit id="zC-pCVw" resname="farbfaecher.column.effect">
+        <source>farbfaecher.column.effect</source>
+        <target>Beim Wiederherstellen</target>
+      </trans-unit>
+      <trans-unit id="AD320jC" resname="farbfaecher.effect.reset">
+        <source>farbfaecher.effect.reset</source>
+        <target>Wird zurückgesetzt</target>
+      </trans-unit>
+      <trans-unit id="hNAP5iQ" resname="farbfaecher.effect.unchanged">
+        <source>farbfaecher.effect.unchanged</source>
+        <target>Hat schon die alte Farbe</target>
+      </trans-unit>
+      <trans-unit id="YwlHqyZ" resname="farbfaecher.effect.reverted">
+        <source>farbfaecher.effect.reverted</source>
+        <target>Hat schon die alte Farbe</target>
+      </trans-unit>
+      <trans-unit id="eZddEbb" resname="farbfaecher.effect.changed">
+        <source>farbfaecher.effect.changed</source>
+        <target>Übersprungen: inzwischen geändert</target>
+      </trans-unit>
+      <trans-unit id="BnZudEO" resname="farbfaecher.effect.locked">
+        <source>farbfaecher.effect.locked</source>
+        <target>Übersprungen: gesperrt</target>
+      </trans-unit>
+      <trans-unit id="HKZoZ_9" resname="farbfaecher.effect.deleted">
+        <source>farbfaecher.effect.deleted</source>
+        <target>Übersprungen: gelöscht</target>
       </trans-unit>
       <trans-unit id="j9bTrQB" resname="farbfaecher.reason.missing">
         <source>farbfaecher.reason.missing</source>

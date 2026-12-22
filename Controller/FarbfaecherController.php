@@ -35,6 +35,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Overview ──► plan (preview, stored in session) ──► apply ──► undo (15 min) / restore from history
+ *                                                                          (history/{backup} shows it first)
  */
 #[Route(path: '/admin/farbfaecher')]
 #[IsGranted('farbfaecher')]
@@ -124,6 +125,20 @@ final class FarbfaecherController extends AbstractController
             'before' => $this->countLevels($plan['before']),
             'after' => $this->countLevels($plan['after']),
             'remaining' => \array_slice($plan['after'], 0, self::MAX_REMAINING),
+        ]);
+    }
+
+    /**
+     * One batch of the history: what restoring it would change.
+     */
+    #[Route(path: '/history/{backup}', name: 'farbfaecher_history', methods: ['GET'])]
+    public function history(string $backup): Response
+    {
+        $preview = $this->writer->preview($backup) ?? throw $this->createNotFoundException();
+
+        return $this->render('@Farbfaecher/history.html.twig', [
+            'page_setup' => $this->page('farbfaecher.title_history', 'farbfaecher_history'),
+            'preview' => $preview,
         ]);
     }
 
