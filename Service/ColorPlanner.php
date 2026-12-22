@@ -83,7 +83,7 @@ final class ColorPlanner
                 $keep = $this->keepColor($node, $scope, $free);
                 $context->remove($node);
 
-                $currentPenalty = $context->rank($node, [new Candidate($current, Oklab::fromHex($current) ?? [0.8, 0.0, 0.0])], $keep)[0]['penalty'];
+                $currentPenalty = $context->rank($node, [new Candidate($current, Oklab::fromHex($current) ?? Oklab::FALLBACK_LAB)], $keep)[0]['penalty'];
                 if ($currentPenalty > 0.0) {
                     $ranked = $context->rank($node, $this->candidates($graph, $node, $overrides, $strategy, $keep), $keep);
                     $best = $ranked[0];

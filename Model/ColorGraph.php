@@ -25,6 +25,8 @@ final class ColorGraph
     public const SIBLING_WEIGHT = 0.7;
     /** extra weight per log2(1 + weeks booked together) */
     public const COOCCURRENCE_WEIGHT = 1.5;
+    /** share of a weight left if one of the two entities is hidden */
+    private const HIDDEN_FACTOR = 0.1;
 
     /** @var array<string, ColorNode> */
     private array $nodes = [];
@@ -121,6 +123,14 @@ final class ColorGraph
     }
 
     /**
+     * Hidden entries are rarely seen next to others. Example: visible and hidden → 0.1.
+     */
+    public static function discount(bool $aVisible, bool $bVisible): float
+    {
+        return $aVisible && $bVisible ? 1.0 : self::HIDDEN_FACTOR;
+    }
+
+    /**
      * The part of weight() that applies to every pair of the same type.
      */
     public function baseWeight(ColorNode $a, ColorNode $b): float
@@ -129,7 +139,7 @@ final class ColorGraph
             return 0.0;
         }
 
-        return self::BASE_WEIGHT * ($a->visible && $b->visible ? 1.0 : 0.1);
+        return self::BASE_WEIGHT * self::discount($a->visible, $b->visible);
     }
 
     public function getCooccurrence(string $a, string $b): int
@@ -159,11 +169,7 @@ final class ColorGraph
         if ($weeks > 0) {
             $weight += self::COOCCURRENCE_WEIGHT * log(1 + $weeks, 2);
         }
-        if (!$a->visible || !$b->visible) {
-            $weight *= 0.1;
-        }
-
-        return $weight;
+        return $weight * self::discount($a->visible, $b->visible);
     }
 
     /**
@@ -192,7 +198,7 @@ final class ColorGraph
      */
     public function effectiveLab(string $key, array $overrides = []): array
     {
-        return Oklab::fromHex($this->effectiveColor($key, $overrides)) ?? [0.8, 0.0, 0.0];
+        return Oklab::fromHex($this->effectiveColor($key, $overrides)) ?? Oklab::FALLBACK_LAB;
     }
 
     /**

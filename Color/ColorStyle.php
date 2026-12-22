@@ -43,8 +43,6 @@ final class ColorStyle
     private const CHROMA_FACTORS = [0.6, 0.8, 1.0];
     /** themed customers: only the stronger chroma levels, they carry the hue */
     private const CUSTOMER_FACTORS = [0.8, 1.0];
-    /** below this chroma a color is a gray and has no usable hue */
-    private const MIN_CHROMA = 0.04;
     private const MIN_ANCHORS = 3;
     /** lightness band in which Kimai's contrast font (black or white) stays readable */
     private const MIN_LIGHTNESS = 0.40;
@@ -83,7 +81,7 @@ final class ColorStyle
         foreach ($hexColors as $hex) {
             $hex = Oklab::normalizeHex($hex);
             $lab = Oklab::fromHex($hex);
-            if ($hex === null || $lab === null || Oklab::toLch($lab)[1] < self::MIN_CHROMA) {
+            if ($hex === null || $lab === null || Oklab::toLch($lab)[1] < Oklab::GRAY_CHROMA) {
                 continue;
             }
             $anchors[$hex] = new Candidate($hex, $lab);
@@ -224,7 +222,7 @@ final class ColorStyle
     {
         $center = ($hueFrom + $hueTo) / 2;
         $halfWidth = ($hueTo - $hueFrom) / 2;
-        $colorful = array_values(array_filter($this->fixed ?? [], fn (Candidate $c) => Oklab::toLch($c->lab)[1] >= self::MIN_CHROMA));
+        $colorful = array_values(array_filter($this->fixed ?? [], fn (Candidate $c) => Oklab::toLch($c->lab)[1] >= Oklab::GRAY_CHROMA));
         $distance = fn (Candidate $c) => Oklab::hueDistance(Oklab::toLch($c->lab)[2], $center);
 
         $inside = array_values(array_filter($colorful, fn (Candidate $c) => $distance($c) <= $halfWidth));
@@ -275,11 +273,11 @@ final class ColorStyle
             if ($at >= $h1 && $at <= $end) {
                 $t = $end - $h1 < 0.001 ? 0.0 : ($at - $h1) / ($end - $h1);
 
-                return max(self::MIN_CHROMA, $c1 + ($c2 - $c1) * $t);
+                return max(Oklab::GRAY_CHROMA, $c1 + ($c2 - $c1) * $t);
             }
         }
 
-        return max(self::MIN_CHROMA, $this->chromaByHue[0][1]);
+        return max(Oklab::GRAY_CHROMA, $this->chromaByHue[0][1]);
     }
 
     /**

@@ -11,17 +11,18 @@ namespace KimaiPlugin\FarbfaecherBundle\Controller;
 
 use App\Controller\AbstractController;
 use App\Utils\PageSetup;
-use KimaiPlugin\FarbfaecherBundle\Color\Oklab;
 use KimaiPlugin\FarbfaecherBundle\Configuration\FarbfaecherConfiguration as Config;
 use KimaiPlugin\FarbfaecherBundle\Form\PlanForm;
 use KimaiPlugin\FarbfaecherBundle\Form\SchemeForm;
 use KimaiPlugin\FarbfaecherBundle\Model\Clash;
+use KimaiPlugin\FarbfaecherBundle\Model\ClashLevel;
 use KimaiPlugin\FarbfaecherBundle\Model\ColorGraph;
 use KimaiPlugin\FarbfaecherBundle\Model\ColorNode;
 use KimaiPlugin\FarbfaecherBundle\Model\PlannedChange;
 use KimaiPlugin\FarbfaecherBundle\Model\WriteResult;
 use KimaiPlugin\FarbfaecherBundle\Service\BackupException;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorEngine;
+use KimaiPlugin\FarbfaecherBundle\Service\ColorMap;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorPlanner;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorScheme;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorWriter;
@@ -52,13 +53,11 @@ final class FarbfaecherController extends AbstractController
 
     private const MAX_CLASHES = 150;
     private const MAX_REMAINING = 30;
-    private const LEVELS = ['critical', 'warning', 'info'];
-    /** below this chroma a color is drawn as gray on the left edge of the color map */
-    private const GRAY_CHROMA = 0.03;
 
     public function __construct(
         private readonly GraphBuilder $graphBuilder,
         private readonly ColorEngine $engine,
+        private readonly ColorMap $colorMap,
         private readonly ColorPlanner $planner,
         private readonly ColorWriter $writer,
         private readonly ColorScheme $scheme,
@@ -91,10 +90,11 @@ final class FarbfaecherController extends AbstractController
             'scheme_form' => $schemeForm->createView(),
             'clashes' => \array_slice($clashes, 0, self::MAX_CLASHES),
             'clash_count' => \count($clashes),
-            'levels' => $this->countLevels($clashes),
+            'clash_levels' => ClashLevel::cases(),
+            'levels' => ClashLevel::count($clashes),
             'stats' => $this->stats($graph),
             'tree' => $this->tree($graph),
-            'scatter' => $this->scatter($graph),
+            'scatter' => $this->colorMap->points($graph),
             'backups' => $this->writer->listBackups((int) $request->query->get('page', '1')),
         ]);
     }
@@ -337,8 +337,9 @@ final class FarbfaecherController extends AbstractController
             'plan_id' => $this->sessionStore->savePlan($colors, $label),
             'groups' => $this->groupChanges($plan['changes']),
             'change_count' => \count($plan['changes']),
-            'before' => $this->countLevels($plan['before']),
-            'after' => $this->countLevels($plan['after']),
+            'clash_levels' => ClashLevel::cases(),
+            'before' => ClashLevel::count($plan['before']),
+            'after' => ClashLevel::count($plan['after']),
             'remaining' => \array_slice($plan['after'], 0, self::MAX_REMAINING),
         ]);
     }
@@ -415,20 +416,6 @@ final class FarbfaecherController extends AbstractController
     }
 
     /**
-     * @param list<Clash> $clashes
-     * @return array<string, int>
-     */
-    private function countLevels(array $clashes): array
-    {
-        $levels = array_fill_keys(self::LEVELS, 0);
-        foreach ($clashes as $clash) {
-            $levels[$clash->getLevel()]++;
-        }
-
-        return $levels;
-    }
-
-    /**
      * @param list<PlannedChange> $changes
      * @return array<string, list<PlannedChange>> by entity type, in hierarchy order
      */
@@ -498,33 +485,5 @@ final class FarbfaecherController extends AbstractController
         usort($global, $byName);
 
         return ['customers' => $customers, 'global' => array_map($entry, $global)];
-    }
-
-    /**
-     * Position of every color on a hue (x) / lightness (y) plane in percent, per type.
-     *
-     * @return array<string, list<array{hex: string, name: string, x: float, y: float, own: bool}>>
-     */
-    private function scatter(ColorGraph $graph): array
-    {
-        $result = [];
-        foreach (ColorNode::TYPES as $type) {
-            $points = [];
-            foreach ($graph->byType($type, $this->configuration->isIncludeHidden()) as $key => $node) {
-                [$l, $c, $h] = Oklab::toLch($graph->effectiveLab($key));
-                $points[] = [
-                    'hex' => $graph->effectiveColor($key),
-                    'name' => $graph->path($key),
-                    // grays have no meaningful hue: left edge (2 %, fully visible); colors: 4 … 100 %
-                    'x' => $c < self::GRAY_CHROMA ? 2.0 : round(4 + $h / 360 * 96, 2),
-                    // lightness 1 … 0 → 5 … 95 %, so marks at the edges stay visible
-                    'y' => round(5 + (1 - $l) * 90, 2),
-                    'own' => $graph->colorSource($key) === 'own',
-                ];
-            }
-            $result[$type] = $points;
-        }
-
-        return $result;
     }
 }

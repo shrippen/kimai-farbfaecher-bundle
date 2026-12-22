@@ -16,11 +16,12 @@ suggests colours.
 | Path | Its one task |
 |---|---|
 | `Color/` | Colour math and nothing else: conversions and distance in OKLab (`Oklab`), which colours may be suggested (`ColorStyle`), the candidates on a grid (`CandidatePalette`, `Candidate`). Knows neither Kimai nor the model. |
-| `Model/` | The data the plugin works on, as snapshots: every entry with its colour and where it comes from (`ColorNode`), how close two entries are in daily use (`ColorGraph`), a clash, a planned change, the result of a write, what a restore would do. |
+| `Model/` | The data the plugin works on, as snapshots: every entry with its colour and where it comes from (`ColorNode`), how close two entries are in daily use (`ColorGraph`), a clash and its levels (`ClashLevel`), a planned change, the result of a write, what a restore would do. |
 | `Configuration/` | The plugin's settings, read from Kimai's system configuration, with their defaults. |
 | `Service/GraphBuilder.php` | Reads: loads customers, projects, activities and their shared use from the database into the model. |
 | `Service/ColorEngine.php` | Judges: finds clashes, ranks candidate colours for one entry. |
 | `Service/ColorPlanner.php` | Plans: new colours for many entries at once. |
+| `Service/ColorMap.php` | Places: where every colour sits on the colour map of the overview. |
 | `Service/ColorWriter.php` | Writes: sets colours on Kimai's entities and keeps a backup of every batch for undo and restore; says what a restore would do. |
 | `Service/ColorScheme.php` | Exchanges: writes the own colours as a YAML file and reads such a file into planned changes. |
 | `Service/SessionStore.php` | Short-lived state in the user's session (the plan waiting for confirmation). |
@@ -94,13 +95,7 @@ suggests colours.
 
 - The ranking helper lies in `Color/` and uses the model, so `Color/` and `Model/`
   depend on each other (`AUDIT.md`, finding 4).
-- The discount for hidden entries stands in three places (`AUDIT.md`, finding 1); the
-  colour distance is computed in three places (`AUDIT.md`, finding 5); thresholds
-  and fallback values stand several times, partly with different numbers
-  (`AUDIT.md`, finding 6).
-- The levels of a clash are spelled out eight times in PHP, templates and script, two
-  versions disagree (`AUDIT.md`, finding 2); where a colour comes from is a loose word
-  in six files (`AUDIT.md`, finding 8).
+- Where a colour comes from is a loose word in six files (`AUDIT.md`, finding 8).
 - The controller computes the content of the overview itself
   (`AUDIT.md`, finding 9).
 - Some functions and parameters nothing uses (`AUDIT.md`, finding 7).

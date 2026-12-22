@@ -89,7 +89,10 @@ check() {
     echo "ok $url"
 }
 check "/en/admin/farbfaecher" "farbfaecher_clashes"
+# the tiles stress a clash level as the lists do: critical 3, warning 2, info 1
+check "/en/admin/farbfaecher" 'data-kpu-tier="2" title="Warning: '
 check "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical" "farbfaecher-plan"
+check "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical" 'data-kpu-tier="2" title="Warning: '
 check "/en/admin/farbfaecher/suggest?type=project&id=1&color=%230000ff" '"suggestions"'
 check "/en/admin/system-config/edit/farbfaecher" "Palette size"
 

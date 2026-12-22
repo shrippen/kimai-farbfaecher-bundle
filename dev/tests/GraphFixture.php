@@ -56,10 +56,18 @@ trait GraphFixture
      */
     private function engine(array $settings = []): ColorEngine
     {
+        return new ColorEngine($this->configuration($settings));
+    }
+
+    /**
+     * @param array<string, mixed> $settings see engine()
+     */
+    private function configuration(array $settings = []): FarbfaecherConfiguration
+    {
         $loader = $this->createStub(ConfigLoaderInterface::class);
         $loader->method('getConfigurations')->willReturn([]);
         $settings += ['farbfaecher.palette' => FarbfaecherConfiguration::PALETTE_FREE];
 
-        return new ColorEngine(new FarbfaecherConfiguration(new SystemConfiguration($loader, $settings)));
+        return new FarbfaecherConfiguration(new SystemConfiguration($loader, $settings));
     }
 }

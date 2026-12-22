@@ -53,6 +53,18 @@ final class OklabTest extends TestCase
         self::assertSame(0.0, Oklab::distance($white, $white));
     }
 
+    /**
+     * The variants are compared pairwise, the closest pair counts.
+     */
+    public function testMinDistanceTakesTheClosestViewer(): void
+    {
+        $black = Oklab::fromHex('#000000') ?? [];
+        $white = Oklab::fromHex('#ffffff') ?? [];
+
+        self::assertEqualsWithDelta(100.0, Oklab::minDistance([$black, $white], [$white, $black]), 0.01);
+        self::assertSame(0.0, Oklab::minDistance([$black, $white], [$white, $white]));
+    }
+
     public function testHueWrapsAround(): void
     {
         self::assertEqualsWithDelta(20.0, Oklab::hueDistance(350.0, 10.0), 0.001);

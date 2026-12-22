@@ -27,8 +27,6 @@ use KimaiPlugin\FarbfaecherBundle\Model\ColorNode;
  */
 final class ColorEngine
 {
-    /** below this chroma a color is a gray and has no usable hue */
-    private const GRAY_CHROMA = 0.04;
     /** activities stay within ± this many degrees of their project's hue */
     private const ACTIVITY_HALF_WIDTH = 14.0;
     /** clash hints shown below the color field */
@@ -69,7 +67,7 @@ final class ColorEngine
             $count = \count($nodes);
             for ($i = 0; $i < $count; $i++) {
                 for ($j = $i + 1; $j < $count; $j++) {
-                    $distance = $this->distance($variants[$i], $variants[$j]);
+                    $distance = Oklab::minDistance($variants[$i], $variants[$j]);
                     if ($distance >= $threshold) {
                         continue;
                     }
@@ -126,7 +124,7 @@ final class ColorEngine
 
         // grays have no hue a child could follow
         [, $chroma, $hue] = Oklab::toLch($graph->effectiveLab($parent, $overrides));
-        if ($chroma < self::GRAY_CHROMA) {
+        if ($chroma < Oklab::GRAY_CHROMA) {
             return $style->all();
         }
 
@@ -173,7 +171,7 @@ final class ColorEngine
                 continue;
             }
             [, $chroma, $otherHue] = Oklab::toLch($graph->effectiveLab($key, $overrides));
-            if ($chroma < self::GRAY_CHROMA) {
+            if ($chroma < Oklab::GRAY_CHROMA) {
                 continue;
             }
             $nearest = min($nearest, Oklab::hueDistance($hue, $otherHue));
@@ -235,7 +233,7 @@ final class ColorEngine
         if ($currentColor !== null) {
             $own = $this->variants($currentColor);
             foreach ($neighborVariants as $key => $variants) {
-                $d = $this->distance($own, $variants);
+                $d = Oklab::minDistance($own, $variants);
                 if ($d >= $threshold) {
                     continue;
                 }
@@ -248,7 +246,7 @@ final class ColorEngine
                     'distance' => round($d, 1),
                     'weeks' => $weeks,
                     'sibling' => $clash->siblings,
-                    'level' => $clash->getLevel(),
+                    'level' => $clash->getLevel()->value,
                     'severity' => $clash->getSeverity(),
                 ];
             }
@@ -270,7 +268,7 @@ final class ColorEngine
             return $this->variantCache[$hex];
         }
 
-        $lab = Oklab::fromHex($hex) ?? [0.8, 0.0, 0.0];
+        $lab = Oklab::fromHex($hex) ?? Oklab::FALLBACK_LAB;
         $variants = [$lab];
         if ($this->configuration->isColorBlind()) {
             $variants[] = Oklab::simulate($lab, 'deutan');
@@ -278,25 +276,5 @@ final class ColorEngine
         }
 
         return $this->variantCache[$hex] = $variants;
-    }
-
-    /**
-     * Distance as perceived by the "weakest" simulated viewer.
-     *
-     * @param list<array{0: float, 1: float, 2: float}> $a
-     * @param list<array{0: float, 1: float, 2: float}> $b
-     */
-    public function distance(array $a, array $b): float
-    {
-        $min = INF;
-        foreach ($a as $i => $lab) {
-            $other = $b[$i];
-            $d = 100 * sqrt(($lab[0] - $other[0]) ** 2 + ($lab[1] - $other[1]) ** 2 + ($lab[2] - $other[2]) ** 2);
-            if ($d < $min) {
-                $min = $d;
-            }
-        }
-
-        return $min;
     }
 }
