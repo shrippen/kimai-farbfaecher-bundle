@@ -10,9 +10,11 @@
 namespace KimaiPlugin\FarbfaecherBundle\Tests;
 
 use App\Entity\Customer;
+use App\Entity\CustomerMeta;
 use App\Kernel;
 use Doctrine\ORM\EntityManagerInterface;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorWriter;
+use KimaiPlugin\FarbfaecherBundle\Service\GraphBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -132,6 +134,37 @@ final class ColorWriterTest extends TestCase
         yield 'not writable' => [static function (string $dir): void { symlink('/proc/self', $dir); }];
     }
 
+    /**
+     * Locked between preview and "apply".
+     */
+    public function testApplyLeavesLockedColor(): void
+    {
+        $locked = $this->createCustomer('#0000ff');
+        $free = $this->createCustomer('#0000ff');
+        $this->lock($locked);
+
+        $result = $this->writer->apply(['customer:' . $locked => '#ff0000', 'customer:' . $free => '#ff0000'], 'Label', 'anna');
+
+        self::assertSame('#0000ff', $this->storedColor($locked));
+        self::assertSame('#ff0000', $this->storedColor($free));
+        self::assertSame([1, 1], [$result->count, $result->locked]);
+    }
+
+    /**
+     * Locked after the backup.
+     */
+    public function testRestoreLeavesLockedColor(): void
+    {
+        $id = $this->createCustomer('#0000ff');
+        $applied = $this->writer->apply(['customer:' . $id => '#ff0000'], 'Label', 'anna');
+        $this->lock($id);
+
+        $result = $this->writer->restore((string) $applied->backupId, 'Restore', 'anna');
+
+        self::assertSame('#ff0000', $this->storedColor($id));
+        self::assertSame([0, 0, 1], [$result->count, $result->skipped, $result->locked]);
+    }
+
     public function testBackupIdCannotLeaveTheFolder(): void
     {
         mkdir($this->dataDirectory . '/farbfaecher');
@@ -150,6 +183,15 @@ final class ColorWriterTest extends TestCase
         $this->entityManager->flush();
 
         return (int) $customer->getId();
+    }
+
+    private function lock(int $id): void
+    {
+        $customer = $this->entityManager->find(Customer::class, $id);
+        self::assertNotNull($customer);
+        $customer->setMetaField((new CustomerMeta())->setName(GraphBuilder::LOCK_META_FIELD)->setValue('1'));
+        $this->entityManager->persist($customer);
+        $this->entityManager->flush();
     }
 
     private function storedColor(int $id): ?string

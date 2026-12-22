@@ -20,6 +20,8 @@ final class WriteResult
         public readonly ?string $backupId,
         /** entities not restored, because their color was changed again in the meantime */
         public readonly int $skipped = 0,
+        /** entities left alone, because their color is locked */
+        public readonly int $locked = 0,
     ) {
     }
 }

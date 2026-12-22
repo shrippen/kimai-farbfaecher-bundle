@@ -36,6 +36,8 @@ final class ColorWriter
     }
 
     /**
+     * Locked entities are left alone and counted, also if they were locked after the preview or the backup.
+     *
      * @param array<string, string|null> $colors node key ("project:12") => hex color or null to remove the color
      * @throws BackupException nothing was changed, because it could not be undone
      */
@@ -43,10 +45,15 @@ final class ColorWriter
     {
         $backup = [];
         $entities = [];
+        $locked = 0;
         foreach ($colors as $key => $color) {
             $entity = $this->find($key);
             $color = $color === null ? null : Oklab::normalizeHex($color);
             if ($entity === null || $entity->getColor() === $color) {
+                continue;
+            }
+            if ($this->isLocked($entity)) {
+                $locked++;
                 continue;
             }
 
@@ -55,7 +62,7 @@ final class ColorWriter
         }
 
         if (\count($backup) === 0) {
-            return new WriteResult(0, null);
+            return new WriteResult(0, null, locked: $locked);
         }
 
         // backup first: a color without one could not be brought back
@@ -74,7 +81,7 @@ final class ColorWriter
 
         $this->entityManager->flush();
 
-        return new WriteResult(\count($backup), $backupId);
+        return new WriteResult(\count($backup), $backupId, locked: $locked);
     }
 
     /**
@@ -134,7 +141,7 @@ final class ColorWriter
 
         $result = $this->apply($colors, $label, $user);
 
-        return new WriteResult($result->count, $result->backupId, $skipped);
+        return new WriteResult($result->count, $result->backupId, $skipped, $result->locked);
     }
 
     /**
@@ -160,6 +167,11 @@ final class ColorWriter
         }
 
         return $this->entityManager->find(self::ENTITIES[$type], (int) $id);
+    }
+
+    private function isLocked(Customer|Project|Activity $entity): bool
+    {
+        return (bool) $entity->getMetaField(GraphBuilder::LOCK_META_FIELD)?->getValue();
     }
 
     /**

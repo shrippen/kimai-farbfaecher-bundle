@@ -151,7 +151,7 @@ final class FarbfaecherController extends AbstractController
         }
         $this->sessionStore->forgetPlan($plan);
 
-        return $this->done($request, $this->translator->trans('farbfaecher.result.applied', ['%count%' => $result->count]), $result);
+        return $this->done($request, $this->resultMessage('farbfaecher.result.applied', $result), $result);
     }
 
     /**
@@ -175,7 +175,7 @@ final class FarbfaecherController extends AbstractController
         }
         $this->sessionStore->forgetUndo($backup);
 
-        return $this->done($request, $this->restoredMessage($result), null);
+        return $this->done($request, $this->resultMessage('farbfaecher.result.restored', $result), null);
     }
 
     /**
@@ -198,7 +198,7 @@ final class FarbfaecherController extends AbstractController
             return $this->backupFailed($request, $ex);
         }
 
-        return $this->done($request, $this->restoredMessage($result), $result);
+        return $this->done($request, $this->resultMessage('farbfaecher.result.restored', $result), $result);
     }
 
     /**
@@ -308,14 +308,20 @@ final class FarbfaecherController extends AbstractController
         return str_contains((string) $request->headers->get('Accept'), 'application/json');
     }
 
-    private function restoredMessage(WriteResult $result): string
+    /**
+     * @param string $key text for the number of changed colors
+     */
+    private function resultMessage(string $key, WriteResult $result): string
     {
-        $message = $this->translator->trans('farbfaecher.result.restored', ['%count%' => $result->count]);
-        if ($result->skipped === 0) {
-            return $message;
+        $parts = [$this->translator->trans($key, ['%count%' => $result->count])];
+        if ($result->skipped > 0) {
+            $parts[] = $this->translator->trans('farbfaecher.result.skipped', ['%count%' => $result->skipped]);
+        }
+        if ($result->locked > 0) {
+            $parts[] = $this->translator->trans('farbfaecher.result.locked', ['%count%' => $result->locked]);
         }
 
-        return $message . ' ' . $this->translator->trans('farbfaecher.result.skipped', ['%count%' => $result->skipped]);
+        return implode(' ', $parts);
     }
 
     /**

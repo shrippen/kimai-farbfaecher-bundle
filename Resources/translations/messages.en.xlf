@@ -302,6 +302,10 @@
         <source>farbfaecher.result.skipped</source>
         <target>{1}One entry was changed in the meantime and stays as it is.|[0,Inf[%count% entries were changed in the meantime and stay as they are.</target>
       </trans-unit>
+      <trans-unit id="K7EBdas" resname="farbfaecher.result.locked">
+        <source>farbfaecher.result.locked</source>
+        <target>{1}One entry is locked and keeps its color.|[0,Inf[%count% entries are locked and keep their color.</target>
+      </trans-unit>
       <trans-unit id="aCRYZJY" resname="farbfaecher.error.plan_expired">
         <source>farbfaecher.error.plan_expired</source>
         <target>The proposal has expired. Calculate it again.</target>

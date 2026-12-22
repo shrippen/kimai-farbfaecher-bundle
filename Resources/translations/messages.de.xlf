@@ -302,6 +302,10 @@
         <source>farbfaecher.result.skipped</source>
         <target>{1}Ein Eintrag wurde inzwischen geändert und bleibt so.|[0,Inf[%count% Einträge wurden inzwischen geändert und bleiben so.</target>
       </trans-unit>
+      <trans-unit id="K7EBdas" resname="farbfaecher.result.locked">
+        <source>farbfaecher.result.locked</source>
+        <target>{1}Ein Eintrag ist gesperrt und behält seine Farbe.|[0,Inf[%count% Einträge sind gesperrt und behalten ihre Farbe.</target>
+      </trans-unit>
       <trans-unit id="aCRYZJY" resname="farbfaecher.error.plan_expired">
         <source>farbfaecher.error.plan_expired</source>
         <target>Der Vorschlag ist abgelaufen. Vorschlag neu berechnen.</target>
