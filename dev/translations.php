@@ -78,6 +78,7 @@ $messages = [
     'farbfaecher.result.skipped' => ['{1}Ein Eintrag wurde inzwischen geändert und bleibt so.|[0,Inf[%count% Einträge wurden inzwischen geändert und bleiben so.', '{1}One entry was changed in the meantime and stays as it is.|[0,Inf[%count% entries were changed in the meantime and stay as they are.'],
     'farbfaecher.error.plan_expired' => ['Der Vorschlag ist abgelaufen. Vorschlag neu berechnen.', 'The proposal has expired. Calculate it again.'],
     'farbfaecher.error.undo_expired' => ['Rückgängig ist nicht mehr möglich. Den Stand im Verlauf wiederherstellen.', 'Undo is no longer possible. Restore the state from the history.'],
+    'farbfaecher.error.backup_failed' => ['Die Sicherung ließ sich nicht schreiben, darum wurde keine Farbe geändert. Schreibrechte und Speicherplatz von var/data/farbfaecher prüfen.', 'The backup could not be written, so no color was changed. Check permissions and disk space of var/data/farbfaecher.'],
     'farbfaecher.locked' => ['Farbe gesperrt', 'Color locked'],
     'farbfaecher.hidden' => ['Inaktiv', 'Inactive'],
     'farbfaecher.lock.label' => ['Farbe sperren', 'Lock color'],

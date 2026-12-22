@@ -19,6 +19,7 @@ use KimaiPlugin\FarbfaecherBundle\Model\ColorGraph;
 use KimaiPlugin\FarbfaecherBundle\Model\ColorNode;
 use KimaiPlugin\FarbfaecherBundle\Model\PlannedChange;
 use KimaiPlugin\FarbfaecherBundle\Model\WriteResult;
+use KimaiPlugin\FarbfaecherBundle\Service\BackupException;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorEngine;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorPlanner;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorWriter;
@@ -143,7 +144,11 @@ final class FarbfaecherController extends AbstractController
 
         $selected = array_flip(array_map('strval', $request->request->all('ids')));
         $colors = array_intersect_key($stored['colors'], $selected);
-        $result = $this->writer->apply($colors, $stored['label'], $this->getUser()->getUserIdentifier());
+        try {
+            $result = $this->writer->apply($colors, $stored['label'], $this->getUser()->getUserIdentifier());
+        } catch (BackupException) {
+            return $this->fail($request, $this->translator->trans('farbfaecher.error.backup_failed'));
+        }
         $this->sessionStore->forgetPlan($plan);
 
         return $this->done($request, $this->translator->trans('farbfaecher.result.applied', ['%count%' => $result->count]), $result);
@@ -163,7 +168,11 @@ final class FarbfaecherController extends AbstractController
         }
 
         $label = $this->translator->trans('farbfaecher.history.undone');
-        $result = $this->writer->restore($backup, $label, $this->getUser()->getUserIdentifier());
+        try {
+            $result = $this->writer->restore($backup, $label, $this->getUser()->getUserIdentifier());
+        } catch (BackupException) {
+            return $this->fail($request, $this->translator->trans('farbfaecher.error.backup_failed'));
+        }
         $this->sessionStore->forgetUndo($backup);
 
         return $this->done($request, $this->restoredMessage($result), null);
@@ -183,7 +192,11 @@ final class FarbfaecherController extends AbstractController
         }
 
         $label = $this->translator->trans('farbfaecher.history.restored');
-        $result = $this->writer->restore($backup, $label, $this->getUser()->getUserIdentifier());
+        try {
+            $result = $this->writer->restore($backup, $label, $this->getUser()->getUserIdentifier());
+        } catch (BackupException) {
+            return $this->fail($request, $this->translator->trans('farbfaecher.error.backup_failed'));
+        }
 
         return $this->done($request, $this->restoredMessage($result), $result);
     }

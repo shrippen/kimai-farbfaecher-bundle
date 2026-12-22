@@ -37,10 +37,12 @@ final class ColorWriter
 
     /**
      * @param array<string, string|null> $colors node key ("project:12") => hex color or null to remove the color
+     * @throws BackupException nothing was changed, because it could not be undone
      */
     public function apply(array $colors, string $label, string $user): WriteResult
     {
         $backup = [];
+        $entities = [];
         foreach ($colors as $key => $color) {
             $entity = $this->find($key);
             $color = $color === null ? null : Oklab::normalizeHex($color);
@@ -49,22 +51,34 @@ final class ColorWriter
             }
 
             $backup[] = ['key' => $key, 'name' => $entity->getName(), 'old' => $entity->getColor(), 'new' => $color];
-            $entity->setColor($color);
-            // Kimai entities use the DEFERRED_EXPLICIT change tracking policy
-            $this->entityManager->persist($entity);
+            $entities[] = $entity;
         }
 
         if (\count($backup) === 0) {
             return new WriteResult(0, null);
         }
 
-        $this->entityManager->flush();
+        // backup first: a color without one could not be brought back
         $backupId = $this->writeBackup([
             'created' => (new \DateTimeImmutable())->format(\DATE_ATOM),
             'user' => $user,
             'label' => $label,
             'changes' => $backup,
         ]);
+
+        foreach ($entities as $i => $entity) {
+            $entity->setColor($backup[$i]['new']);
+            // Kimai entities use the DEFERRED_EXPLICIT change tracking policy
+            $this->entityManager->persist($entity);
+        }
+
+        try {
+            $this->entityManager->flush();
+        } catch (\Throwable $ex) {
+            // nothing was changed, so the history must not show it
+            unlink($this->backupFile($backupId));
+            throw $ex;
+        }
 
         return new WriteResult(\count($backup), $backupId);
     }
@@ -102,6 +116,8 @@ final class ColorWriter
     /**
      * Restores the colors from before the given batch. The restore itself is backed up as well.
      * Entities whose color was changed again since then are left alone and counted as skipped.
+     *
+     * @throws BackupException nothing was changed, because it could not be undone
      */
     public function restore(string $backupId, string $label, string $user): WriteResult
     {
@@ -136,7 +152,7 @@ final class ColorWriter
             return null;
         }
 
-        return $this->readFile($this->getDirectory() . '/' . $backupId . '.json');
+        return $this->readFile($this->backupFile($backupId));
     }
 
     /**
@@ -155,18 +171,32 @@ final class ColorWriter
     /**
      * @param array<string, mixed> $data
      * @return string backup id, e.g. "backup-20260926-113346-9a3c35"
+     * @throws BackupException
      */
     private function writeBackup(array $data): string
     {
         $dir = $this->getDirectory();
-        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-            throw new \RuntimeException('Cannot create backup directory ' . $dir);
+        // "@": the failure is reported by the exception
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+            throw new BackupException('Cannot create backup directory ' . $dir);
         }
 
         $id = 'backup-' . (new \DateTimeImmutable())->format('Ymd-His') . '-' . bin2hex(random_bytes(3));
-        file_put_contents($dir . '/' . $id . '.json', json_encode($data, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));
+        $file = $this->backupFile($id);
+        $json = json_encode($data, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR);
+
+        // a full disk writes only a part
+        if (@file_put_contents($file, $json) !== \strlen($json)) {
+            @unlink($file);
+            throw new BackupException('Cannot write backup ' . $file);
+        }
 
         return $id;
+    }
+
+    private function backupFile(string $backupId): string
+    {
+        return $this->getDirectory() . '/' . $backupId . '.json';
     }
 
     /**

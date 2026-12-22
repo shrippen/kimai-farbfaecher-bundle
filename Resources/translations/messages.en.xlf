@@ -310,6 +310,10 @@
         <source>farbfaecher.error.undo_expired</source>
         <target>Undo is no longer possible. Restore the state from the history.</target>
       </trans-unit>
+      <trans-unit id="-ZQvuHe" resname="farbfaecher.error.backup_failed">
+        <source>farbfaecher.error.backup_failed</source>
+        <target>The backup could not be written, so no color was changed. Check permissions and disk space of var/data/farbfaecher.</target>
+      </trans-unit>
       <trans-unit id="zTUkvlm" resname="farbfaecher.locked">
         <source>farbfaecher.locked</source>
         <target>Color locked</target>

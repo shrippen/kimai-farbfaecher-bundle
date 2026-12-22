@@ -133,6 +133,17 @@ post "/en/admin/farbfaecher/restore/$backup" "$(json undo.token <<< "$answer")" 
 test "$(colors)" = "$before" || fail "restore does not bring back every color"
 echo "ok restore"
 
+# a file in the way of the backup folder: an error message, no color changed
+backups="$KIMAI/var/data/farbfaecher"
+mv "$backups" "$backups.aside"
+touch "$backups"
+apply_plan
+rm "$backups"
+mv "$backups.aside" "$backups"
+test "$(colors)" = "$before" || fail "colors changed without a backup"
+grep -q "backup could not be written" <<< "$answer" || fail "no error without a backup: $answer"
+echo "ok no backup, no change"
+
 html="$(page "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical")"
 apply_url="$(grep -oE '/en/admin/farbfaecher/apply/[0-9a-f]{12}' <<< "$html" | head -1)"
 for url in "$apply_url" "/en/admin/farbfaecher/undo/$backup" "/en/admin/farbfaecher/restore/$backup"; do

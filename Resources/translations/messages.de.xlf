@@ -310,6 +310,10 @@
         <source>farbfaecher.error.undo_expired</source>
         <target>Rückgängig ist nicht mehr möglich. Den Stand im Verlauf wiederherstellen.</target>
       </trans-unit>
+      <trans-unit id="-ZQvuHe" resname="farbfaecher.error.backup_failed">
+        <source>farbfaecher.error.backup_failed</source>
+        <target>Die Sicherung ließ sich nicht schreiben, darum wurde keine Farbe geändert. Schreibrechte und Speicherplatz von var/data/farbfaecher prüfen.</target>
+      </trans-unit>
       <trans-unit id="zTUkvlm" resname="farbfaecher.locked">
         <source>farbfaecher.locked</source>
         <target>Farbe gesperrt</target>

@@ -100,8 +100,8 @@ suggests colours.
 - The levels of a clash are spelled out eight times in PHP, templates and script, two
   versions disagree (`AUDIT.md`, finding 2); where a colour comes from is a loose word
   in six files (`AUDIT.md`, finding 8).
-- `ColorWriter` writes first and saves the backup after; apply and restore do not
-  check the lock, only the planner does (not in `AUDIT.md`; bugs).
+- Apply and restore do not check the lock, only the planner does (not in `AUDIT.md`;
+  a bug).
 - The controller computes the content of the overview itself
   (`AUDIT.md`, finding 9).
 - Some functions and parameters nothing uses (`AUDIT.md`, finding 7).

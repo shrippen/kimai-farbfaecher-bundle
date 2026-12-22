@@ -13,6 +13,7 @@ use App\Entity\Customer;
 use App\Kernel;
 use Doctrine\ORM\EntityManagerInterface;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorWriter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -99,6 +100,36 @@ final class ColorWriterTest extends TestCase
 
         self::assertSame([0, 1], [$result->count, $result->skipped]);
         self::assertSame('#00ff00', $this->storedColor($id));
+    }
+
+    /**
+     * Without a backup there is no undo, so nothing may be written.
+     */
+    #[DataProvider('brokenFolders')]
+    public function testNoBackupNoChange(\Closure $break): void
+    {
+        $id = $this->createCustomer('#0000ff');
+        $break($this->dataDirectory . '/farbfaecher');
+
+        $failed = false;
+        try {
+            $this->writer->apply(['customer:' . $id => '#ff0000'], 'Label', 'anna');
+        } catch (\RuntimeException) {
+            $failed = true;
+        }
+
+        self::assertSame('#0000ff', $this->storedColor($id));
+        self::assertTrue($failed, 'the failure must not pass unnoticed');
+    }
+
+    /**
+     * @return iterable<string, array{0: \Closure(string): void}>
+     */
+    public static function brokenFolders(): iterable
+    {
+        yield 'cannot be created' => [static function (string $dir): void { touch($dir); }];
+        // /proc takes no files, not even from root (chmod would not stop root)
+        yield 'not writable' => [static function (string $dir): void { symlink('/proc/self', $dir); }];
     }
 
     public function testBackupIdCannotLeaveTheFolder(): void
