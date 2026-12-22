@@ -252,7 +252,7 @@ final class ColorWriterTest extends TestCase
     }
 
     /**
-     * Clock set back: every other backup looks newer than the one just written.
+     * The clock was wrong once: every other backup looks newer than the one just written.
      */
     public function testNeverDeletesTheBackupJustWritten(): void
     {
@@ -262,21 +262,58 @@ final class ColorWriterTest extends TestCase
 
         self::assertTrue($this->writer->hasBackup((string) $result->backupId));
         self::assertCount(100, $this->files($dir));
+
+        // the next change does not take it either
+        $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
+        self::assertTrue($this->writer->hasBackup((string) $result->backupId));
+    }
+
+    /**
+     * Names hold the local time of the user: 05:00 in New York is later than 10:00 in Berlin.
+     */
+    public function testDeletesTheOldestAcrossTimeZones(): void
+    {
+        $dir = $this->fillFolder('backup-20200102-%06d-abcdef.json', 98);
+        $this->writeFile($dir . '/backup-20200101-100000-abcdef.json', new \DateTimeImmutable('2020-01-01T10:00:00+01:00'));
+        $this->writeFile($dir . '/backup-20200101-050000-abcdef.json', new \DateTimeImmutable('2020-01-01T05:00:00-05:00'));
+
+        $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
+
+        self::assertFileExists($dir . '/backup-20200101-050000-abcdef.json');
+        self::assertFileDoesNotExist($dir . '/backup-20200101-100000-abcdef.json');
+    }
+
+    /**
+     * What cannot be read might be a state somebody still needs.
+     */
+    public function testKeepsUnreadableBackups(): void
+    {
+        $dir = $this->fillFolder('backup-20200102-%06d-abcdef.json', 100);
+        file_put_contents($dir . '/backup-20200101-000000-abcdef.json', '{"created": ');
+
+        $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
+
+        self::assertFileExists($dir . '/backup-20200101-000000-abcdef.json');
     }
 
     public function testFailedCleanupKeepsTheChange(): void
     {
         $dir = $this->fillFolder('backup-20200101-%06d-abcdef.json', 101);
-        // a folder cannot be deleted like a file
-        unlink($dir . '/backup-20200101-000000-abcdef.json');
-        mkdir($dir . '/backup-20200101-000000-abcdef.json');
         $id = $this->createCustomer('#0000ff');
 
-        $result = $this->writer->apply(['customer:' . $id => '#ff0000'], 'Label', 'anna');
+        UnlinkFailure::$active = true;
+        try {
+            $result = $this->writer->apply(['customer:' . $id => '#ff0000'], 'Label', 'anna');
+        } finally {
+            UnlinkFailure::$active = false;
+        }
 
         self::assertSame([1, '#ff0000'], [$result->count, $this->storedColor($id)]);
-        self::assertDirectoryExists($dir . '/backup-20200101-000000-abcdef.json');
-        self::assertFileDoesNotExist($dir . '/backup-20200101-000001-abcdef.json');
+        self::assertCount(102, $this->files($dir));
+
+        // tried again after the next change
+        $this->writer->apply(['customer:' . $id => '#00ff00'], 'Label', 'anna');
+        self::assertCount(100, $this->files($dir));
     }
 
     public function testNoCleanupWithoutAChange(): void
@@ -294,13 +331,19 @@ final class ColorWriterTest extends TestCase
      */
     private function fillFolder(string $pattern, int $count): string
     {
+        $first = new \DateTimeImmutable(sscanf($pattern, 'backup-%8s')[0] . ' UTC');
         $dir = $this->dataDirectory . '/farbfaecher';
         mkdir($dir);
         for ($number = 0; $number < $count; $number++) {
-            file_put_contents($dir . '/' . sprintf($pattern, $number), '{"changes": []}');
+            $this->writeFile($dir . '/' . sprintf($pattern, $number), $first->modify('+' . $number . ' seconds'));
         }
 
         return $dir;
+    }
+
+    private function writeFile(string $file, \DateTimeImmutable $created): void
+    {
+        file_put_contents($file, json_encode(['created' => $created->format(\DATE_ATOM), 'changes' => []], \JSON_THROW_ON_ERROR));
     }
 
     /**

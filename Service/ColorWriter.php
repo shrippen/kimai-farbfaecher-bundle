@@ -30,7 +30,7 @@ final class ColorWriter
     private const PAGE_SIZE = 20;
     /** older backups are deleted after the next change */
     private const MAX_BACKUPS = 100;
-    private const BACKUP_ID = '/^backup-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$/';
+    private const BACKUP_ID = '/^backup-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$/D';
     private const ENTITIES = [
         ColorNode::CUSTOMER => Customer::class,
         ColorNode::PROJECT => Project::class,
@@ -286,9 +286,20 @@ final class ColorWriter
      */
     private function deleteOldBackups(string $newBackupId): void
     {
-        // the new one is not always the newest by name, e.g. after the clock was set back
-        $others = array_values(array_diff($this->backupFiles(), [$this->backupFile($newBackupId)]));
-        foreach (\array_slice($others, self::MAX_BACKUPS - 1) as $file) {
+        $now = time();
+        $written = [];
+        foreach (array_diff($this->backupFiles(), [$this->backupFile($newBackupId)]) as $file) {
+            // not by name: it holds the local time of the user who made the change
+            $time = strtotime((string) ($this->readFile($file)['created'] ?? ''));
+            if ($time === false) {
+                continue;
+            }
+            // from the future: the clock was wrong, so these go first and not the ones written since
+            $written[$file] = $time > $now ? 0 : $time;
+        }
+
+        arsort($written);
+        foreach (\array_slice(array_keys($written), self::MAX_BACKUPS - 1) as $file) {
             @unlink($file);
         }
     }
