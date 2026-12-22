@@ -93,9 +93,7 @@ suggests colours.
 
 - The ranking helper lies in `Color/` and uses the model, so `Color/` and `Model/`
   depend on each other (`AUDIT.md`, finding 4).
-- The discount for hidden entries stands in three places (`AUDIT.md`, finding 1); the
-  colour distance is computed in three places (`AUDIT.md`, finding 5); thresholds
-  and fallback values stand several times, partly with different numbers
+- Thresholds and fallback values stand several times, partly with different numbers
   (`AUDIT.md`, finding 6).
 - The levels of a clash are spelled out eight times in PHP, templates and script, two
   versions disagree (`AUDIT.md`, finding 2); where a colour comes from is a loose word

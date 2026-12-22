@@ -69,7 +69,7 @@ final class ColorEngine
             $count = \count($nodes);
             for ($i = 0; $i < $count; $i++) {
                 for ($j = $i + 1; $j < $count; $j++) {
-                    $distance = $this->distance($variants[$i], $variants[$j]);
+                    $distance = Oklab::minDistance($variants[$i], $variants[$j]);
                     if ($distance >= $threshold) {
                         continue;
                     }
@@ -235,7 +235,7 @@ final class ColorEngine
         if ($currentColor !== null) {
             $own = $this->variants($currentColor);
             foreach ($neighborVariants as $key => $variants) {
-                $d = $this->distance($own, $variants);
+                $d = Oklab::minDistance($own, $variants);
                 if ($d >= $threshold) {
                     continue;
                 }
@@ -278,25 +278,5 @@ final class ColorEngine
         }
 
         return $this->variantCache[$hex] = $variants;
-    }
-
-    /**
-     * Distance as perceived by the "weakest" simulated viewer.
-     *
-     * @param list<array{0: float, 1: float, 2: float}> $a
-     * @param list<array{0: float, 1: float, 2: float}> $b
-     */
-    public function distance(array $a, array $b): float
-    {
-        $min = INF;
-        foreach ($a as $i => $lab) {
-            $other = $b[$i];
-            $d = 100 * sqrt(($lab[0] - $other[0]) ** 2 + ($lab[1] - $other[1]) ** 2 + ($lab[2] - $other[2]) ** 2);
-            if ($d < $min) {
-                $min = $d;
-            }
-        }
-
-        return $min;
     }
 }

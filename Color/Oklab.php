@@ -127,7 +127,31 @@ final class Oklab
      */
     public static function distance(array $a, array $b): float
     {
-        return 100 * sqrt(($a[0] - $b[0]) ** 2 + ($a[1] - $b[1]) ** 2 + ($a[2] - $b[2]) ** 2);
+        $dl = $a[0] - $b[0];
+        $da = $a[1] - $b[1];
+        $db = $a[2] - $b[2];
+
+        return 100 * sqrt($dl * $dl + $da * $da + $db * $db);
+    }
+
+    /**
+     * Distance for the "weakest" viewer: each list holds one color as every simulated viewer sees it,
+     * in the same order. Example: [normal, deutan, protan].
+     *
+     * @param list<array{0: float, 1: float, 2: float}> $a
+     * @param list<array{0: float, 1: float, 2: float}> $b
+     */
+    public static function minDistance(array $a, array $b): float
+    {
+        $min = INF;
+        foreach ($a as $i => $lab) {
+            $d = self::distance($lab, $b[$i]);
+            if ($d < $min) {
+                $min = $d;
+            }
+        }
+
+        return $min;
     }
 
     /**

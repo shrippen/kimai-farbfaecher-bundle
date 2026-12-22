@@ -93,15 +93,16 @@ final class RankingContext
     public function rank(ColorNode $node, array $candidates, ?string $keepColor = null): array
     {
         $specific = $this->specificNeighbors($node);
+        // the base weight against visible and hidden neighbors, discounted as in the graph
+        $toVisible = ColorGraph::discount($node->visible, true);
+        $toHidden = ColorGraph::discount($node->visible, false);
         $ranked = [];
         foreach ($candidates as $i => $candidate) {
             $hex = $candidate->hex;
             if (!isset($this->fieldColors[$hex])) {
                 $this->initField($hex);
             }
-            $base = $node->visible
-                ? $this->fieldVisible[$hex] + 0.1 * $this->fieldHidden[$hex]
-                : 0.1 * ($this->fieldVisible[$hex] + $this->fieldHidden[$hex]);
+            $base = $toVisible * $this->fieldVisible[$hex] + $toHidden * $this->fieldHidden[$hex];
             $penalty = ColorGraph::BASE_WEIGHT * $base;
 
             $own = $this->fieldColors[$hex];
@@ -190,23 +191,10 @@ final class RankingContext
      */
     private function falloff(array $a, array $b): float
     {
-        $limit = $this->limit / 100;
-        $limit2 = $limit * $limit;
-        $min = INF;
-        foreach ($a as $i => $lab) {
-            $o = $b[$i];
-            $dl = $lab[0] - $o[0];
-            $da = $lab[1] - $o[1];
-            $db = $lab[2] - $o[2];
-            $d2 = $dl * $dl + $da * $da + $db * $db;
-            if ($d2 < $min) {
-                $min = $d2;
-            }
-        }
-        if ($min >= $limit2) {
+        $d = Oklab::minDistance($a, $b);
+        if ($d >= $this->limit) {
             return 0.0;
         }
-        $d = 100 * sqrt($min);
         $threshold = $this->limit / 2;
         $clash = $d < $threshold ? self::CLASH_FACTOR * ($threshold - $d) ** 2 : 0.0;
         $same = $d < self::SAME_DISTANCE ? self::SAME_PENALTY : 0.0;
