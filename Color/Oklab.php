@@ -17,6 +17,11 @@ namespace KimaiPlugin\FarbfaecherBundle\Color;
  */
 final class Oklab
 {
+    /** below this chroma a color is a gray and has no usable hue */
+    public const GRAY_CHROMA = 0.04;
+    /** light gray, stands in for a value that is no color */
+    public const FALLBACK_LAB = [0.8, 0.0, 0.0];
+
     /**
      * Viénot et al. (1999) dichromacy simulation in linear sRGB.
      */

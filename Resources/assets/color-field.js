@@ -20,7 +20,6 @@
     var TIER = {info: '1', warning: '2', critical: '3'};
     var TIER_CLASS = {info: 'bg-yellow-lt', warning: 'bg-orange-lt', critical: 'bg-red-lt'};
     var HEX = /^#[0-9a-f]{6}$/i;
-    var NO_COLOR = '#d2d6de';
     var DEBOUNCE_MS = 200;
 
     function el(tag, className, text) {
@@ -74,7 +73,7 @@
 
         function syncPicker() {
             var value = input.value.trim().toLowerCase();
-            picker.value = HEX.test(value) ? value : NO_COLOR;
+            picker.value = HEX.test(value) ? value : input.getAttribute('data-farbfaecher-no-color');
         }
 
         function parentSelect() {

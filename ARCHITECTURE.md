@@ -21,6 +21,7 @@ suggests colours.
 | `Service/GraphBuilder.php` | Reads: loads customers, projects, activities and their shared use from the database into the model. |
 | `Service/ColorEngine.php` | Judges: finds clashes, ranks candidate colours for one entry. |
 | `Service/ColorPlanner.php` | Plans: new colours for many entries at once. |
+| `Service/ColorMap.php` | Places: where every colour sits on the colour map of the overview. |
 | `Service/ColorWriter.php` | Writes: sets colours on Kimai's entities and keeps a backup of every batch for undo and restore. |
 | `Service/SessionStore.php` | Short-lived state in the user's session (the plan waiting for confirmation). |
 | `Controller/` | The pages (overview, plan preview) and actions (apply, undo, restore, suggest). |
@@ -93,8 +94,6 @@ suggests colours.
 
 - The ranking helper lies in `Color/` and uses the model, so `Color/` and `Model/`
   depend on each other (`AUDIT.md`, finding 4).
-- Thresholds and fallback values stand several times, partly with different numbers
-  (`AUDIT.md`, finding 6).
 - The levels of a clash are spelled out eight times in PHP, templates and script, two
   versions disagree (`AUDIT.md`, finding 2); where a colour comes from is a loose word
   in six files (`AUDIT.md`, finding 8).

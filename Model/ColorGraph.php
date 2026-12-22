@@ -198,7 +198,7 @@ final class ColorGraph
      */
     public function effectiveLab(string $key, array $overrides = []): array
     {
-        return Oklab::fromHex($this->effectiveColor($key, $overrides)) ?? [0.8, 0.0, 0.0];
+        return Oklab::fromHex($this->effectiveColor($key, $overrides)) ?? Oklab::FALLBACK_LAB;
     }
 
     /**

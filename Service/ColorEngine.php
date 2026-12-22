@@ -27,8 +27,6 @@ use KimaiPlugin\FarbfaecherBundle\Model\ColorNode;
  */
 final class ColorEngine
 {
-    /** below this chroma a color is a gray and has no usable hue */
-    private const GRAY_CHROMA = 0.04;
     /** activities stay within ± this many degrees of their project's hue */
     private const ACTIVITY_HALF_WIDTH = 14.0;
     /** clash hints shown below the color field */
@@ -126,7 +124,7 @@ final class ColorEngine
 
         // grays have no hue a child could follow
         [, $chroma, $hue] = Oklab::toLch($graph->effectiveLab($parent, $overrides));
-        if ($chroma < self::GRAY_CHROMA) {
+        if ($chroma < Oklab::GRAY_CHROMA) {
             return $style->all();
         }
 
@@ -173,7 +171,7 @@ final class ColorEngine
                 continue;
             }
             [, $chroma, $otherHue] = Oklab::toLch($graph->effectiveLab($key, $overrides));
-            if ($chroma < self::GRAY_CHROMA) {
+            if ($chroma < Oklab::GRAY_CHROMA) {
                 continue;
             }
             $nearest = min($nearest, Oklab::hueDistance($hue, $otherHue));
@@ -270,7 +268,7 @@ final class ColorEngine
             return $this->variantCache[$hex];
         }
 
-        $lab = Oklab::fromHex($hex) ?? [0.8, 0.0, 0.0];
+        $lab = Oklab::fromHex($hex) ?? Oklab::FALLBACK_LAB;
         $variants = [$lab];
         if ($this->configuration->isColorBlind()) {
             $variants[] = Oklab::simulate($lab, 'deutan');

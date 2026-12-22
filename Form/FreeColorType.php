@@ -9,6 +9,8 @@
 
 namespace KimaiPlugin\FarbfaecherBundle\Form;
 
+use KimaiPlugin\FarbfaecherBundle\Color\Oklab;
+use KimaiPlugin\FarbfaecherBundle\Service\GraphBuilder;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -43,12 +45,9 @@ final class FreeColorType extends AbstractType
                 if ($value[0] !== '#') {
                     $value = '#' . $value;
                 }
-                if (preg_match('/^#[0-9a-f]{3}$/', $value) === 1) {
-                    $value = '#' . $value[1] . $value[1] . $value[2] . $value[2] . $value[3] . $value[3];
-                }
 
                 // invalid values are passed on and rejected by the HexColor constraint of the entity
-                return $value;
+                return Oklab::normalizeHex($value) ?? $value;
             }
         ));
     }
@@ -78,6 +77,7 @@ final class FreeColorType extends AbstractType
             'data-farbfaecher-type' => $options['farbfaecher_type'],
             'data-farbfaecher-id' => $options['farbfaecher_id'],
             'data-farbfaecher-url' => $options['farbfaecher_url'],
+            'data-farbfaecher-no-color' => GraphBuilder::NO_COLOR,
             'data-farbfaecher-i18n' => json_encode($this->texts(), \JSON_THROW_ON_ERROR),
         ]);
     }
