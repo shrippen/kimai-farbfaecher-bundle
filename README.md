@@ -64,7 +64,7 @@ Beides liegt in `.github/workflows` und läuft nur auf dem GitHub-Spiegel; die C
 git tag v0.1.0 && git push origin v0.1.0     # Gitea spiegelt den Tag nach GitHub, dort entsteht das Release
 ```
 
-`dev/ci.sh <kimai-dir> <zip>` läuft auch lokal gegen ein installiertes Kimai (`DATABASE_URL` setzen).
+`dev/ci.sh <kimai-dir> <zip>` läuft auch lokal gegen ein Kimai, das mit Dev-Paketen installiert ist (`dev/ci-kimai.sh`; `DATABASE_URL` setzen).
 
 ## Aufbau
 

@@ -4,8 +4,8 @@
 #   dev/ci.sh <kimai-dir> <FarbfaecherBundle-x.y.z.zip>
 #
 #   zip ──► var/plugins/FarbfaecherBundle ──► kimai:reload ──► lint:container / twig / xliff
-#       ──► admin + sample data (dev/seed.php) ──► kimai:farbfaecher:analyze (no critical clash left, no duplicate color)
-#       ──► PHPUnit (dev/tests): color math, planning, writing (rolled back)
+#       ──► admin + sample data (dev/seed.php) ──► PHPUnit (dev/tests): color math, planning, writing (rolled back)
+#       ──► kimai:farbfaecher:analyze (no critical clash left, no duplicate color)
 #       ──► php -S: login, overview, plan preview, suggest JSON, apply ──► undo, apply ──► restore
 #
 # env: DATABASE_URL, e.g. mysql://kimai:kimai@127.0.0.1:3306/kimai?charset=utf8mb4&serverVersion=10.11.0-MariaDB
@@ -99,7 +99,7 @@ post() {
     local url="$1" token="$2" args=() key
     shift 2
     for key in "$@"; do args+=(--data-urlencode "ids[]=$key"); done
-    curl -sf -c "$JAR" -b "$JAR" -H 'Accept: application/json' --data-urlencode "_token=$token" "${args[@]}" "$BASE$url"
+    curl -s -c "$JAR" -b "$JAR" -H 'Accept: application/json' --data-urlencode "_token=$token" "${args[@]}" "$BASE$url"
 }
 json() { php -r '$v = json_decode(stream_get_contents(STDIN), true); foreach (explode(".", $argv[1]) as $k) { $v = $v[$k] ?? ""; } echo $v;' "$1"; }
 page() { curl -sf -c "$JAR" -b "$JAR" "$BASE$1"; }
@@ -132,8 +132,12 @@ post "/en/admin/farbfaecher/restore/$backup" "$(json undo.token <<< "$answer")" 
 test "$(colors)" = "$before" || fail "restore does not bring back every color"
 echo "ok restore"
 
-code="$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -H 'Accept: application/json' --data "_token=wrong" "$BASE/en/admin/farbfaecher/restore/$backup")"
-test "$code" = "400" || fail "restore without a valid token: HTTP $code"
+html="$(page "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical")"
+apply_url="$(grep -oE '/en/admin/farbfaecher/apply/[0-9a-f]{12}' <<< "$html" | head -1)"
+for url in "$apply_url" "/en/admin/farbfaecher/undo/$backup" "/en/admin/farbfaecher/restore/$backup"; do
+    answer="$(post "$url" wrong)"
+    grep -q "invalid security token" <<< "$answer" || fail "$url with a wrong token: $answer"
+done
 echo "ok token check"
 
 echo

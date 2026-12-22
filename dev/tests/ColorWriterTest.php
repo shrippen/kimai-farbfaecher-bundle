@@ -103,6 +103,7 @@ final class ColorWriterTest extends TestCase
 
     public function testBackupIdCannotLeaveTheFolder(): void
     {
+        mkdir($this->dataDirectory . '/farbfaecher');
         file_put_contents($this->dataDirectory . '/secret.json', '{"changes": []}');
 
         self::assertFalse($this->writer->hasBackup('../secret'));

@@ -66,7 +66,7 @@ final class ColorGraphTest extends TestCase
 
         self::assertSame(['#00ff00', 'own'], [$graph->effectiveColor('activity:1'), $graph->colorSource('activity:1')]);
         self::assertSame(['#ff0000', 'inherited'], [$graph->effectiveColor('activity:2'), $graph->colorSource('activity:2')]);
-        self::assertSame([self::GENERATED, 'generated'], [$graph->effectiveColor('activity:3'), $graph->colorSource('activity:3')]);
+        self::assertSame([self::$generated, 'generated'], [$graph->effectiveColor('activity:3'), $graph->colorSource('activity:3')]);
         self::assertSame('#0000ff', $graph->effectiveColor('activity:2', ['project:1' => '#0000ff']));
     }
 }

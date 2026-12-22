@@ -21,7 +21,8 @@ use KimaiPlugin\FarbfaecherBundle\Service\ColorEngine;
  */
 trait GraphFixture
 {
-    private const GENERATED = '#bada55';
+    // no constant: a trait may have one only since PHP 8.2
+    private static string $generated = '#bada55';
 
     private function graph(ColorNode ...$nodes): ColorGraph
     {
@@ -35,19 +36,19 @@ trait GraphFixture
 
     private function customer(int $id, ?string $color, bool $visible = true, bool $locked = false, float $hours = 0.0): ColorNode
     {
-        return new ColorNode(ColorNode::CUSTOMER, $id, 'Customer ' . $id, $color, self::GENERATED, null, $visible, $locked, $hours);
+        return new ColorNode(ColorNode::CUSTOMER, $id, 'Customer ' . $id, $color, self::$generated, null, $visible, $locked, $hours);
     }
 
-    private function project(int $id, int $customer, ?string $color, bool $locked = false): ColorNode
+    private function project(int $id, int $customer, ?string $color): ColorNode
     {
-        return new ColorNode(ColorNode::PROJECT, $id, 'Project ' . $id, $color, self::GENERATED, 'customer:' . $customer, true, $locked);
+        return new ColorNode(ColorNode::PROJECT, $id, 'Project ' . $id, $color, self::$generated, 'customer:' . $customer, true, false);
     }
 
     private function activity(int $id, ?int $project, ?string $color): ColorNode
     {
         $parent = $project === null ? null : 'project:' . $project;
 
-        return new ColorNode(ColorNode::ACTIVITY, $id, 'Activity ' . $id, $color, self::GENERATED, $parent, true, false);
+        return new ColorNode(ColorNode::ACTIVITY, $id, 'Activity ' . $id, $color, self::$generated, $parent, true, false);
     }
 
     /**
