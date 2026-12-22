@@ -83,9 +83,11 @@ check() {
     echo "ok $url"
 }
 check "/en/admin/farbfaecher" "farbfaecher_clashes"
+check "/en/admin/farbfaecher" 'data-kpu-update="kimai-farbfaecher"'
 check "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical" "farbfaecher-plan"
 check "/en/admin/farbfaecher/suggest?type=project&id=1&color=%230000ff" '"suggestions"'
 check "/en/admin/system-config/edit/farbfaecher" "Palette size"
+check "/en/admin/system-config/edit/farbfaecher" "Check for updates"
 
 echo
 echo "All checks passed."

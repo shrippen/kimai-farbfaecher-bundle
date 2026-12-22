@@ -93,6 +93,11 @@ final class SystemConfigurationSubscriber implements EventSubscriberInterface
                         ->setType(CheckboxType::class)
                         ->setValue(Config::DEFAULTS['farbfaecher.color_blind'])
                         ->setOptions(['help' => 'farbfaecher.color_blind.help']),
+                    (new Configuration('farbfaecher.update_check'))
+                        ->setTranslationDomain('system-configuration')
+                        ->setType(CheckboxType::class)
+                        ->setValue(Config::DEFAULTS['farbfaecher.update_check'])
+                        ->setOptions(['help' => 'farbfaecher.update_check.help']),
                 ])
         );
     }

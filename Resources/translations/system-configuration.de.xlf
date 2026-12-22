@@ -90,6 +90,14 @@
         <source>farbfaecher.color_blind.help</source>
         <target>Farben müssen sich auch unter simulierter Deuteranopie und Protanopie unterscheiden. Das verkleinert den nutzbaren Farbraum.</target>
       </trans-unit>
+      <trans-unit id="F7pQ46h" resname="farbfaecher.update_check">
+        <source>farbfaecher.update_check</source>
+        <target>Nach Updates suchen</target>
+      </trans-unit>
+      <trans-unit id="vZmB8BA" resname="farbfaecher.update_check.help">
+        <source>farbfaecher.update_check.help</source>
+        <target>Der Browser von Nutzern mit dem Recht „plugins“ ruft höchstens einmal am Tag https://shrippen.github.io/versions.json ab, ohne Parameter. Bei neuerer Version zeigt die Übersicht einen Hinweis. Es wird nichts geladen oder installiert.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

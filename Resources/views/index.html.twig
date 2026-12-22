@@ -26,6 +26,8 @@
 
 {% block page_content_start %}
     {{ kit.result_callouts() }}
+    {# hidden until the browser finds a newer release, only for users who may manage plugins #}
+    {{ kit.update_hint('kimai-farbfaecher', version, {enabled: config.updateCheck}) }}
     {{ parent() }}
 {% endblock %}
 
