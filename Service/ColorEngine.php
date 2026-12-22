@@ -246,7 +246,7 @@ final class ColorEngine
                     'distance' => round($d, 1),
                     'weeks' => $weeks,
                     'sibling' => $clash->siblings,
-                    'level' => $clash->getLevel(),
+                    'level' => $clash->getLevel()->value,
                     'severity' => $clash->getSeverity(),
                 ];
             }

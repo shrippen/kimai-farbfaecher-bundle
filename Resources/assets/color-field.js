@@ -6,7 +6,8 @@
  *                                  ◄──JSON──  {suggestions: [hex], clashes: [{path, color, distance, weeks, sibling, level}], threshold}
  *
  * Edit forms are loaded into modals via fetch, so new fields are detected with a MutationObserver.
- * Texts come from data-farbfaecher-i18n (translated on the server). Only textContent, never innerHTML.
+ * Texts come from data-farbfaecher-i18n (translated on the server), clash levels from data-farbfaecher-levels.
+ * Only textContent, never innerHTML.
  */
 (function () {
     'use strict';
@@ -17,8 +18,6 @@
     window.KimaiFarbfaecher = true;
 
     var PARENT_FIELD = {project: 'customer', activity: 'project'};
-    var TIER = {info: '1', warning: '2', critical: '3'};
-    var TIER_CLASS = {info: 'bg-yellow-lt', warning: 'bg-orange-lt', critical: 'bg-red-lt'};
     var HEX = /^#[0-9a-f]{6}$/i;
     var DEBOUNCE_MS = 200;
 
@@ -49,12 +48,9 @@
         var type = input.getAttribute('data-farbfaecher-type');
         var url = input.getAttribute('data-farbfaecher-url');
         var id = input.getAttribute('data-farbfaecher-id');
-        var texts = {};
-        try {
-            texts = JSON.parse(input.getAttribute('data-farbfaecher-i18n') || '{}');
-        } catch (e) {
-            texts = {};
-        }
+        var texts = JSON.parse(input.getAttribute('data-farbfaecher-i18n'));
+        // {level: {text, color, tier}}, the worse the level the higher its tier
+        var levels = JSON.parse(input.getAttribute('data-farbfaecher-levels'));
         var t = function (key) { return texts[key] || key; };
         var form = input.form;
 
@@ -142,8 +138,9 @@
 
         function clashItem(clash) {
             var li = el('li');
-            var badge = el('span', 'badge kpu-tier ' + TIER_CLASS[clash.level], t('level_' + clash.level));
-            badge.setAttribute('data-kpu-tier', TIER[clash.level]);
+            var level = levels[clash.level];
+            var badge = el('span', 'badge kpu-tier bg-' + level.color + '-lt', level.text);
+            badge.setAttribute('data-kpu-tier', level.tier);
             li.appendChild(badge);
             li.appendChild(mark(clash.color));
 
@@ -172,8 +169,9 @@
                 return;
             }
 
-            // only "info" left: similar entries that are not used together
-            var relevant = data.clashes.some(function (c) { return c.level !== 'info'; });
+            // only the weakest level left: similar entries that are not used together
+            var weakest = Math.min.apply(null, Object.keys(levels).map(function (name) { return levels[name].tier; }));
+            var relevant = data.clashes.some(function (c) { return levels[c.level].tier > weakest; });
             hints.appendChild(el('div', relevant ? 'text-body' : 'text-secondary', relevant ? t('similar') : t('unrelated')));
             var list = el('ul');
             data.clashes.forEach(function (clash) { list.appendChild(clashItem(clash)); });

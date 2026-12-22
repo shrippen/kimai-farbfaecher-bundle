@@ -13,7 +13,7 @@ use App\Controller\AbstractController;
 use App\Utils\PageSetup;
 use KimaiPlugin\FarbfaecherBundle\Configuration\FarbfaecherConfiguration as Config;
 use KimaiPlugin\FarbfaecherBundle\Form\PlanForm;
-use KimaiPlugin\FarbfaecherBundle\Model\Clash;
+use KimaiPlugin\FarbfaecherBundle\Model\ClashLevel;
 use KimaiPlugin\FarbfaecherBundle\Model\ColorGraph;
 use KimaiPlugin\FarbfaecherBundle\Model\ColorNode;
 use KimaiPlugin\FarbfaecherBundle\Model\PlannedChange;
@@ -44,7 +44,6 @@ final class FarbfaecherController extends AbstractController
 
     private const MAX_CLASHES = 150;
     private const MAX_REMAINING = 30;
-    private const LEVELS = ['critical', 'warning', 'info'];
 
     public function __construct(
         private readonly GraphBuilder $graphBuilder,
@@ -78,7 +77,8 @@ final class FarbfaecherController extends AbstractController
             'form' => $form->createView(),
             'clashes' => \array_slice($clashes, 0, self::MAX_CLASHES),
             'clash_count' => \count($clashes),
-            'levels' => $this->countLevels($clashes),
+            'clash_levels' => ClashLevel::cases(),
+            'levels' => ClashLevel::count($clashes),
             'stats' => $this->stats($graph),
             'tree' => $this->tree($graph),
             'scatter' => $this->colorMap->points($graph),
@@ -119,8 +119,9 @@ final class FarbfaecherController extends AbstractController
             'plan_id' => $planId,
             'groups' => $this->groupChanges($plan['changes']),
             'change_count' => \count($plan['changes']),
-            'before' => $this->countLevels($plan['before']),
-            'after' => $this->countLevels($plan['after']),
+            'clash_levels' => ClashLevel::cases(),
+            'before' => ClashLevel::count($plan['before']),
+            'after' => ClashLevel::count($plan['after']),
             'remaining' => \array_slice($plan['after'], 0, self::MAX_REMAINING),
         ]);
     }
@@ -295,20 +296,6 @@ final class FarbfaecherController extends AbstractController
         }
 
         return $message . ' ' . $this->translator->trans('farbfaecher.result.skipped', ['%count%' => $result->skipped]);
-    }
-
-    /**
-     * @param list<Clash> $clashes
-     * @return array<string, int>
-     */
-    private function countLevels(array $clashes): array
-    {
-        $levels = array_fill_keys(self::LEVELS, 0);
-        foreach ($clashes as $clash) {
-            $levels[$clash->getLevel()]++;
-        }
-
-        return $levels;
     }
 
     /**

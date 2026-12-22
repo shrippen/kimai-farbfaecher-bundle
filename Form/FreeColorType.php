@@ -10,6 +10,7 @@
 namespace KimaiPlugin\FarbfaecherBundle\Form;
 
 use KimaiPlugin\FarbfaecherBundle\Color\Oklab;
+use KimaiPlugin\FarbfaecherBundle\Model\ClashLevel;
 use KimaiPlugin\FarbfaecherBundle\Service\GraphBuilder;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
@@ -27,7 +28,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class FreeColorType extends AbstractType
 {
     private const JS_TEXTS = ['pick', 'ok', 'none', 'similar', 'unrelated', 'suggestions', 'use', 'weeks', 'same_customer', 'same_project', 'both_global'];
-    private const LEVELS = ['critical', 'warning', 'info'];
 
     public function __construct(private readonly TranslatorInterface $translator)
     {
@@ -79,6 +79,7 @@ final class FreeColorType extends AbstractType
             'data-farbfaecher-url' => $options['farbfaecher_url'],
             'data-farbfaecher-no-color' => GraphBuilder::NO_COLOR,
             'data-farbfaecher-i18n' => json_encode($this->texts(), \JSON_THROW_ON_ERROR),
+            'data-farbfaecher-levels' => json_encode($this->levels(), \JSON_THROW_ON_ERROR),
         ]);
     }
 
@@ -93,11 +94,27 @@ final class FreeColorType extends AbstractType
         foreach (self::JS_TEXTS as $name) {
             $texts[$name] = $this->translator->trans('farbfaecher.field.' . $name);
         }
-        foreach (self::LEVELS as $level) {
-            $texts['level_' . $level] = $this->translator->trans('farbfaecher.level.' . $level);
-        }
 
         return $texts;
+    }
+
+    /**
+     * Clash levels for color-field.js.
+     *
+     * @return array<string, array{text: string, color: string, tier: int}>
+     */
+    private function levels(): array
+    {
+        $levels = [];
+        foreach (ClashLevel::cases() as $level) {
+            $levels[$level->value] = [
+                'text' => $this->translator->trans($level->label()),
+                'color' => $level->color(),
+                'tier' => $level->strength(),
+            ];
+        }
+
+        return $levels;
     }
 
     public function getParent(): string

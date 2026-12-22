@@ -59,6 +59,17 @@ final class FreeColorTypeTest extends TestCase
         self::assertSame(GraphBuilder::NO_COLOR, $attributes['data-farbfaecher-no-color']);
     }
 
+    public function testScriptGetsLevelsFromServer(): void
+    {
+        $attributes = $this->field()->createView()->vars['attr'];
+
+        $levels = json_decode($attributes['data-farbfaecher-levels'], true, flags: \JSON_THROW_ON_ERROR);
+
+        self::assertSame(['critical', 'warning', 'info'], array_keys($levels));
+        self::assertSame([3, 2, 1], array_column($levels, 'tier'));
+        self::assertSame(['red', 'orange', 'yellow'], array_column($levels, 'color'));
+    }
+
     private function field(): FormInterface
     {
         $type = new FreeColorType($this->createStub(TranslatorInterface::class));

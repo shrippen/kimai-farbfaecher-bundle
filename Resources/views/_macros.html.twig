@@ -20,12 +20,10 @@
 
 {#
     level_badge(level)
-    Clash severity as kpu-tier: info 1 (yellow), warning 2 (orange), critical 3 (red). Text is always shown.
+    Clash severity (Model/ClashLevel) as kpu-tier in its color. Text is always shown.
 #}
 {% macro level_badge(level) -%}
-    {%- set tier = {info: 1, warning: 2, critical: 3}[level] -%}
-    {%- set color = {info: 'yellow', warning: 'orange', critical: 'red'}[level] -%}
-    <span class="badge bg-{{ color }}-lt kpu-tier" data-kpu-tier="{{ tier }}">{{ ('farbfaecher.level.' ~ level)|trans }}</span>
+    <span class="badge bg-{{ level.color }}-lt kpu-tier" data-kpu-tier="{{ level.strength }}">{{ level.label|trans }}</span>
 {%- endmacro %}
 
 {#

@@ -11,6 +11,7 @@ namespace KimaiPlugin\FarbfaecherBundle\Tests;
 
 use KimaiPlugin\FarbfaecherBundle\Color\Oklab;
 use KimaiPlugin\FarbfaecherBundle\Configuration\FarbfaecherConfiguration;
+use KimaiPlugin\FarbfaecherBundle\Model\ClashLevel;
 use PHPUnit\Framework\TestCase;
 
 final class ColorEngineTest extends TestCase
@@ -24,7 +25,7 @@ final class ColorEngineTest extends TestCase
         $clashes = $this->engine()->analyze($graph);
 
         self::assertCount(1, $clashes);
-        self::assertSame('critical', $clashes[0]->getLevel());
+        self::assertSame(ClashLevel::Critical, $clashes[0]->getLevel());
         self::assertSame(0.0, $clashes[0]->distance);
         self::assertSame(['customer:1', 'customer:2'], [$clashes[0]->a->getKey(), $clashes[0]->b->getKey()]);
     }
@@ -43,7 +44,7 @@ final class ColorEngineTest extends TestCase
 
         self::assertCount(3, $clashes);
         self::assertTrue($clashes[0]->siblings);
-        self::assertSame(['critical', 'warning', 'warning'], array_map(fn ($c) => $c->getLevel(), $clashes));
+        self::assertSame(['critical', 'warning', 'warning'], array_map(fn ($c) => $c->getLevel()->value, $clashes));
     }
 
     public function testHiddenOnlyOnRequest(): void

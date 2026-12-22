@@ -16,7 +16,7 @@ suggests colours.
 | Path | Its one task |
 |---|---|
 | `Color/` | Colour math and nothing else: conversions and distance in OKLab (`Oklab`), which colours may be suggested (`ColorStyle`), the candidates on a grid (`CandidatePalette`, `Candidate`). Knows neither Kimai nor the model. |
-| `Model/` | The data the plugin works on, as snapshots: every entry with its colour and where it comes from (`ColorNode`), how close two entries are in daily use (`ColorGraph`), a clash, a planned change, the result of a write. |
+| `Model/` | The data the plugin works on, as snapshots: every entry with its colour and where it comes from (`ColorNode`), how close two entries are in daily use (`ColorGraph`), a clash and its levels (`ClashLevel`), a planned change, the result of a write. |
 | `Configuration/` | The plugin's settings, read from Kimai's system configuration, with their defaults. |
 | `Service/GraphBuilder.php` | Reads: loads customers, projects, activities and their shared use from the database into the model. |
 | `Service/ColorEngine.php` | Judges: finds clashes, ranks candidate colours for one entry. |
@@ -94,9 +94,7 @@ suggests colours.
 
 - The ranking helper lies in `Color/` and uses the model, so `Color/` and `Model/`
   depend on each other (`AUDIT.md`, finding 4).
-- The levels of a clash are spelled out eight times in PHP, templates and script, two
-  versions disagree (`AUDIT.md`, finding 2); where a colour comes from is a loose word
-  in six files (`AUDIT.md`, finding 8).
+- Where a colour comes from is a loose word in six files (`AUDIT.md`, finding 8).
 - `ColorWriter` writes first and saves the backup after; apply and restore do not
   check the lock, only the planner does (not in `AUDIT.md`; bugs).
 - The controller computes the content of the overview itself
