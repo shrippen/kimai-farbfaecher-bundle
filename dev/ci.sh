@@ -91,10 +91,25 @@ check() {
 check "/en/admin/farbfaecher" "farbfaecher_clashes"
 # the tiles stress a clash level as the lists do: critical 3, warning 2, info 1
 check "/en/admin/farbfaecher" 'data-kpu-tier="2" title="Warning: '
+version="$(php -r 'echo json_decode(file_get_contents($argv[1]), true)["version"];' "$PLUGIN/composer.json")"
+check "/en/admin/farbfaecher" "data-kpu-update=\"kimai-farbfaecher\" data-kpu-version=\"$version\""
 check "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical" "farbfaecher-plan"
 check "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical" 'data-kpu-tier="2" title="Warning: '
 check "/en/admin/farbfaecher/suggest?type=project&id=1&color=%230000ff" '"suggestions"'
 check "/en/admin/system-config/edit/farbfaecher" "Palette size"
+check "/en/admin/system-config/edit/farbfaecher" "Check for updates"
+
+# switched off: no hint in the page, so no request
+php -r '
+    $url = parse_url(getenv("DATABASE_URL"));
+    $dsn = sprintf("mysql:host=%s;port=%d;dbname=%s", $url["host"], $url["port"] ?? 3306, ltrim($url["path"], "/"));
+    (new PDO($dsn, urldecode($url["user"]), urldecode($url["pass"] ?? "")))
+        ->exec("INSERT INTO kimai2_configuration (name, value) VALUES (\"farbfaecher.update_check\", \"0\")");
+'
+console cache:pool:clear cache.app > /dev/null
+overview="$(curl -sf -b "$JAR" "$BASE/en/admin/farbfaecher")"
+grep -q "data-kpu-update=\"kimai-farbfaecher\"" <<< "$overview" && fail "update hint although switched off"
+echo "ok update check off"
 
 step "Write colors"
 # every color of the three types, to compare states

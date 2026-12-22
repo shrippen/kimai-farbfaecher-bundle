@@ -10,6 +10,7 @@
 namespace KimaiPlugin\FarbfaecherBundle\Controller;
 
 use App\Controller\AbstractController;
+use App\Plugin\PluginManager;
 use App\Utils\PageSetup;
 use KimaiPlugin\FarbfaecherBundle\Configuration\FarbfaecherConfiguration as Config;
 use KimaiPlugin\FarbfaecherBundle\Form\PlanForm;
@@ -51,6 +52,7 @@ final class FarbfaecherController extends AbstractController
     public const HELP_URL = 'https://github.com/shrippen/kimai-farbfaecher-bundle#readme';
     public const CSRF = 'farbfaecher';
 
+    private const BUNDLE = 'FarbfaecherBundle';
     private const MAX_CLASHES = 150;
     private const MAX_REMAINING = 30;
 
@@ -65,6 +67,7 @@ final class FarbfaecherController extends AbstractController
         private readonly Config $configuration,
         private readonly TranslatorInterface $translator,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
+        private readonly PluginManager $plugins,
     ) {
     }
 
@@ -83,6 +86,8 @@ final class FarbfaecherController extends AbstractController
         return $this->render('@Farbfaecher/index.html.twig', [
             'page_setup' => $this->page('farbfaecher.title', 'farbfaecher'),
             'config' => $this->configuration,
+            // installed version from composer.json, compared by the update hint
+            'version' => $this->plugins->getPlugin(self::BUNDLE)?->getMetadata()->getVersion(),
             'themed' => $this->engine->getStyle()->isThemed(),
             'palette' => array_map(fn ($c) => $c->hex, $this->engine->getStyle()->colors()),
             'graph' => $graph,

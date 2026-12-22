@@ -90,6 +90,14 @@
         <source>farbfaecher.color_blind.help</source>
         <target>Colors must also differ under simulated deuteranopia and protanopia. This shrinks the usable color space.</target>
       </trans-unit>
+      <trans-unit id="F7pQ46h" resname="farbfaecher.update_check">
+        <source>farbfaecher.update_check</source>
+        <target>Check for updates</target>
+      </trans-unit>
+      <trans-unit id="vZmB8BA" resname="farbfaecher.update_check.help">
+        <source>farbfaecher.update_check.help</source>
+        <target>The browser of users with the “plugins” permission fetches https://shrippen.github.io/versions.json at most once a day, without parameters (after a failure again on the next visit). The overview shows a hint if there is a newer version. Nothing is downloaded or installed.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

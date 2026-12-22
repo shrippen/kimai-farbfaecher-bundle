@@ -33,6 +33,7 @@ final class FarbfaecherConfiguration
         'farbfaecher.auto_assign' => true,
         'farbfaecher.include_hidden' => false,
         'farbfaecher.color_blind' => false,
+        'farbfaecher.update_check' => true,
     ];
 
     public function __construct(private readonly SystemConfiguration $configuration)
@@ -103,6 +104,14 @@ final class FarbfaecherConfiguration
     public function isColorBlind(): bool
     {
         return (bool) $this->get('farbfaecher.color_blind');
+    }
+
+    /**
+     * Whether the overview asks for a newer plugin version (in the browser, see kit.update_hint).
+     */
+    public function isUpdateCheck(): bool
+    {
+        return (bool) $this->get('farbfaecher.update_check');
     }
 
     private function get(string $key): string|int|bool|float|null

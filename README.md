@@ -26,6 +26,15 @@ Gestalter Farben nebeneinanderlegen.
 
 Einstellungen: System → Einstellungen → Farbfächer. Berechtigung: `farbfaecher` (Admin, Super-Admin).
 
+## Update-Hinweis
+
+Gibt es eine neuere Version, zeigt die Übersicht einen Hinweis mit Link zur Release-Seite.
+
+- Abgerufen wird `https://shrippen.github.io/versions.json`, ohne Parameter, höchstens einmal am Tag; scheitert der Abruf, wieder beim nächsten Aufruf der Übersicht.
+- Nur im Browser von Nutzern mit dem Recht `plugins`.
+- Es wird nichts geladen oder installiert.
+- Abschalten: System → Einstellungen → Farbfächer → „Nach Updates suchen“.
+
 ## Installation
 
 ```bash
