@@ -12,6 +12,7 @@ namespace KimaiPlugin\FarbfaecherBundle\Service;
 use App\Entity\Activity;
 use App\Entity\Customer;
 use App\Entity\Project;
+use App\Utils\Pagination;
 use Doctrine\ORM\EntityManagerInterface;
 use KimaiPlugin\FarbfaecherBundle\Color\Oklab;
 use KimaiPlugin\FarbfaecherBundle\Model\ColorNode;
@@ -19,12 +20,14 @@ use KimaiPlugin\FarbfaecherBundle\Model\RestoreEffect;
 use KimaiPlugin\FarbfaecherBundle\Model\RestoreEntry;
 use KimaiPlugin\FarbfaecherBundle\Model\RestorePreview;
 use KimaiPlugin\FarbfaecherBundle\Model\WriteResult;
+use Pagerfanta\Adapter\CallbackAdapter;
 
 /**
  * Writes colors directly to the entities and keeps a JSON backup of every batch, so it can be undone.
  */
 final class ColorWriter
 {
+    private const PAGE_SIZE = 20;
     private const BACKUP_ID = '/^backup-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$/';
     private const ENTITIES = [
         ColorNode::CUSTOMER => Customer::class,
@@ -88,14 +91,35 @@ final class ColorWriter
     }
 
     /**
-     * @return list<array{id: string, created: string, user: string, label: string, count: int}>
+     * One page of the history, newest first; only the files of that page are read.
+     *
+     * @param int $page out of range gives the first or the last page
+     * @return Pagination items: array{id: string, created: string, user: string, label: string, count: int}
      */
-    public function listBackups(): array
+    public function listBackups(int $page = 1): Pagination
     {
         $files = glob($this->getDirectory() . '/backup-*.json') ?: [];
         rsort($files);
+
+        $history = new Pagination(new CallbackAdapter(
+            static fn (): int => \count($files),
+            fn (int $offset, int $length): array => $this->summaries(\array_slice($files, $offset, $length)),
+        ));
+        $history->setMaxPerPage(self::PAGE_SIZE);
+        // Pagination itself turns a page behind the end into the last one
+        $history->setCurrentPage(max(1, $page));
+
+        return $history;
+    }
+
+    /**
+     * @param list<string> $files backup files
+     * @return list<array{id: string, created: string, user: string, label: string, count: int}>
+     */
+    private function summaries(array $files): array
+    {
         $result = [];
-        foreach (\array_slice($files, 0, 20) as $file) {
+        foreach ($files as $file) {
             $data = $this->readFile($file);
             if ($data === null) {
                 continue;

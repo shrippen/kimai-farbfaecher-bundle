@@ -167,8 +167,8 @@
         <div class="card-footer text-secondary small">{{ 'farbfaecher.tree.help'|trans }}</div>
     </div>
 
-    {# History: every applied batch, restorable #}
-    <div class="card mb-3">
+    {# History: every applied batch, restorable; the fragment keeps the view here while paging #}
+    <div class="card mb-3" id="farbfaecher-history">
         <div class="card-header"><h3 class="card-title">{{ 'farbfaecher.history.title'|trans }}</h3></div>
         {% if backups is empty %}
             <div class="card-body">{{ kit.empty_state('farbfaecher.history.empty'|trans) }}</div>
@@ -198,7 +198,7 @@
                         </td>
                     </tr>
                 {% endfor %}
-            {{ tables.data_table_footer(null, null, null) }}
+            {{ tables.data_table_footer(backups, {routeName: 'farbfaecher', routeParams: {'_fragment': 'farbfaecher-history'}}, null) }}
         {% endif %}
     </div>
 {% endblock %}

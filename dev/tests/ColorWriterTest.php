@@ -60,7 +60,7 @@ final class ColorWriterTest extends TestCase
 
         self::assertSame(1, $result->count);
         self::assertSame('#aabbcc', $this->storedColor($id));
-        $backups = $this->writer->listBackups();
+        $backups = $this->history();
         self::assertCount(1, $backups);
         self::assertSame([$result->backupId, 'anna', 'Label', 1], [$backups[0]['id'], $backups[0]['user'], $backups[0]['label'], $backups[0]['count']]);
     }
@@ -72,7 +72,7 @@ final class ColorWriterTest extends TestCase
         $result = $this->writer->apply(['customer:' . $id => '#0000ff'], 'Label', 'anna');
 
         self::assertSame([0, null], [$result->count, $result->backupId]);
-        self::assertSame([], $this->writer->listBackups());
+        self::assertSame([], $this->history());
     }
 
     public function testRestoreAndRestoreAgain(): void
@@ -228,6 +228,34 @@ final class ColorWriterTest extends TestCase
     public function testNoPreviewOfAnUnknownBackup(): void
     {
         self::assertNull($this->writer->preview('backup-20260101-000000-abcdef'));
+    }
+
+    public function testHistoryIsPagedNewestFirst(): void
+    {
+        mkdir($this->dataDirectory . '/farbfaecher');
+        // ids carry the date: day 01 is the oldest of 25
+        $ids = [];
+        for ($day = 1; $day <= 25; $day++) {
+            $ids[] = $id = sprintf('backup-202601%02d-000000-abcdef', $day);
+            file_put_contents($this->dataDirectory . '/farbfaecher/' . $id . '.json', json_encode(['label' => $id, 'changes' => []]));
+        }
+        $newestFirst = array_reverse($ids);
+
+        self::assertSame(\array_slice($newestFirst, 0, 20), array_column($this->history(), 'id'));
+        self::assertSame(\array_slice($newestFirst, 20), array_column($this->history(2), 'id'));
+        self::assertSame([25, 2], [$this->writer->listBackups()->getNbResults(), $this->writer->listBackups()->getNbPages()]);
+
+        // out of range: last and first page
+        self::assertSame($this->history(2), $this->history(99));
+        self::assertSame($this->history(1), $this->history(-3));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function history(int $page = 1): array
+    {
+        return iterator_to_array($this->writer->listBackups($page), false);
     }
 
     private function recolor(int $id, string $color): void

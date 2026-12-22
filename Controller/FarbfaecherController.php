@@ -63,7 +63,7 @@ final class FarbfaecherController extends AbstractController
     }
 
     #[Route(path: '', name: 'farbfaecher', methods: ['GET'])]
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $graph = $this->graphBuilder->build($this->configuration->getWindowDays());
         $clashes = $this->engine->analyze($graph);
@@ -85,7 +85,7 @@ final class FarbfaecherController extends AbstractController
             'stats' => $this->stats($graph),
             'tree' => $this->tree($graph),
             'scatter' => $this->scatter($graph),
-            'backups' => $this->writer->listBackups(),
+            'backups' => $this->writer->listBackups((int) $request->query->get('page', '1')),
         ]);
     }
 

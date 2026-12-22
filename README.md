@@ -14,7 +14,7 @@ Gestalter Farben nebeneinanderlegen.
   - Umfang: Clashes beheben, fehlende Farben ergänzen oder alles neu färben.
   - Strategie *zusammenhängend*: Projekte im Farbton ihres Kunden, Tätigkeiten nahe ihrem Projekt.
   - Strategie *maximal unterscheidbar*: jede Farbe möglichst weit weg von allen anderen.
-  - Übernehmen per Sammelauswahl, danach 15 Minuten „Rückgängig“. Jeder Stand wird gesichert und lässt sich aus dem Verlauf wiederherstellen; vorher zeigt eine Seite je Eintrag, was das ändert.
+  - Übernehmen per Sammelauswahl, danach 15 Minuten „Rückgängig“. Jeder Stand wird gesichert und lässt sich aus dem Verlauf wiederherstellen; vorher zeigt eine Seite je Eintrag, was das ändert. Der Verlauf zeigt 20 Stände je Seite.
 - **Palette:** Vorschläge lehnen sich an Kimais Farbliste an (`theme.color_choices`), mit Knust also an Gruvbox. Alternativ gibt es den freien Farbraum.
 - **Größe der Palette:** Optional vergibt Farbfächer nur N Farben (0 = unbegrenzt). Gewählt werden die N Farben mit dem größten gegenseitigen Abstand, bei der Kimai-Farbliste zuerst deren Farben. Weniger Farben sind deutlicher unterscheidbar, wiederholen sich aber eher.
 - **Farbfeld** in Kunden-, Projekt- und Tätigkeitsformularen:
