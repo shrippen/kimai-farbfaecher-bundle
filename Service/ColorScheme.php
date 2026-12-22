@@ -120,6 +120,9 @@ final class ColorScheme
         if (\count($nodes) > 1) {
             return SkipReason::Ambiguous;
         }
+        if ($color === GraphBuilder::NO_COLOR) {
+            return SkipReason::NoColor;
+        }
         // nothing to say about a locked entry that has the color already
         if ($nodes[0]->locked && $nodes[0]->ownColor !== $color) {
             return SkipReason::Locked;

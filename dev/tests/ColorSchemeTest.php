@@ -86,6 +86,20 @@ final class ColorSchemeTest extends TestCase
     }
 
     /**
+     * Kimai reads its default gray as "no color": it would delete the color and could not be undone.
+     */
+    public function testReadSkipsKimaisNoColor(): void
+    {
+        $graph = $this->graph($this->node(ColorNode::CUSTOMER, 1, 'A', '#ff0000'));
+        $yaml = "format: 1\ncolors:\n  - { type: customer, path: [A], color: '#D2D6DE' }\n";
+
+        $result = (new ColorScheme())->read($yaml, $graph);
+
+        self::assertSame([], $result['changes']);
+        self::assertSame([SkipReason::NoColor], array_column($result['skipped'], 'reason'));
+    }
+
+    /**
      * A file saved by a Windows editor.
      */
     public function testReadTakesByteOrderMarkAndWindowsLines(): void

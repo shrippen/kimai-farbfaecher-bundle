@@ -21,4 +21,6 @@ enum SkipReason: string
     /** the file names this path more than once */
     case Duplicate = 'duplicate';
     case Locked = 'locked';
+    /** Kimai's default gray, which stands for "no color" */
+    case NoColor = 'no_color';
 }

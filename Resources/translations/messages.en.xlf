@@ -356,7 +356,7 @@
       </trans-unit>
       <trans-unit id="N6CcqmT" resname="farbfaecher.import.error.yaml">
         <source>farbfaecher.import.error.yaml</source>
-        <target>The file is not readable YAML.</target>
+        <target>The file is not readable YAML or is indented too deeply.</target>
       </trans-unit>
       <trans-unit id="zaDwllD" resname="farbfaecher.import.error.structure">
         <source>farbfaecher.import.error.structure</source>
@@ -393,6 +393,10 @@
       <trans-unit id="S7LQIi8" resname="farbfaecher.skip.locked">
         <source>farbfaecher.skip.locked</source>
         <target>Locked</target>
+      </trans-unit>
+      <trans-unit id="55nariN" resname="farbfaecher.skip.no_color">
+        <source>farbfaecher.skip.no_color</source>
+        <target>Means "no color" in Kimai</target>
       </trans-unit>
       <trans-unit id="2lBRca6" resname="farbfaecher.reason.import">
         <source>farbfaecher.reason.import</source>
