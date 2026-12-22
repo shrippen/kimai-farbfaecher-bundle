@@ -96,7 +96,7 @@
       </trans-unit>
       <trans-unit id="vZmB8BA" resname="farbfaecher.update_check.help">
         <source>farbfaecher.update_check.help</source>
-        <target>Der Browser von Nutzern mit dem Recht „plugins“ ruft höchstens einmal am Tag https://shrippen.github.io/versions.json ab, ohne Parameter. Bei neuerer Version zeigt die Übersicht einen Hinweis. Es wird nichts geladen oder installiert.</target>
+        <target>Der Browser von Nutzern mit dem Recht „plugins“ ruft höchstens einmal am Tag https://shrippen.github.io/versions.json ab, ohne Parameter (nach einem Fehler beim nächsten Aufruf wieder). Bei neuerer Version zeigt die Übersicht einen Hinweis. Es wird nichts geladen oder installiert.</target>
       </trans-unit>
     </body>
   </file>
