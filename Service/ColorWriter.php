@@ -291,11 +291,11 @@ final class ColorWriter
         foreach (array_diff($this->backupFiles(), [$this->backupFile($newBackupId)]) as $file) {
             // not by name: it holds the local time of the user who made the change
             $time = strtotime((string) ($this->readFile($file)['created'] ?? ''));
-            if ($time === false) {
+            // unreadable or from the future (the clock was wrong): the age is unknown, so it stays and does not count
+            if ($time === false || $time > $now) {
                 continue;
             }
-            // from the future: the clock was wrong, so these go first and not the ones written since
-            $written[$file] = $time > $now ? 0 : $time;
+            $written[$file] = $time;
         }
 
         arsort($written);

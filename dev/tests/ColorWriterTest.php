@@ -261,7 +261,8 @@ final class ColorWriterTest extends TestCase
         $result = $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
 
         self::assertTrue($this->writer->hasBackup((string) $result->backupId));
-        self::assertCount(100, $this->files($dir));
+        // the misdated ones stay until their time has come
+        self::assertCount(101, $this->files($dir));
 
         // the next change does not take it either
         $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
@@ -281,6 +282,20 @@ final class ColorWriterTest extends TestCase
 
         self::assertFileExists($dir . '/backup-20200101-050000-abcdef.json');
         self::assertFileDoesNotExist($dir . '/backup-20200101-100000-abcdef.json');
+    }
+
+    /**
+     * The clock was set back a little since the last change, so its backup is the newest and still in the future.
+     */
+    public function testKeepsABackupFromTheNearFuture(): void
+    {
+        $dir = $this->fillFolder('backup-20200102-%06d-abcdef.json', 99);
+        $fresh = $dir . '/backup-20200103-000000-abcdef.json';
+        $this->writeFile($fresh, new \DateTimeImmutable('+5 minutes'));
+
+        $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
+
+        self::assertFileExists($fresh);
     }
 
     /**
