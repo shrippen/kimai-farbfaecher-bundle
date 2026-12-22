@@ -22,10 +22,11 @@ suggests colours.
 | `Service/ColorEngine.php` | Judges: finds clashes, ranks candidate colours for one entry. |
 | `Service/ColorPlanner.php` | Plans: new colours for many entries at once. |
 | `Service/ColorWriter.php` | Writes: sets colours on Kimai's entities and keeps a backup of every batch for undo and restore; says what a restore would do. |
+| `Service/ColorScheme.php` | Exchanges: writes the own colours as a YAML file and reads such a file into planned changes. |
 | `Service/SessionStore.php` | Short-lived state in the user's session (the plan waiting for confirmation). |
-| `Controller/` | The pages (overview, plan preview, one batch of the history) and actions (apply, undo, restore, suggest). |
+| `Controller/` | The pages (overview, plan preview, one batch of the history) and actions (apply, undo, restore, export and import of the colour file, suggest). |
 | `Command/` | The console command that analyses and plans. |
-| `Form/` | The plan form; the free colour field that replaces Kimai's colour list in its edit forms. |
+| `Form/` | The plan form and the upload of a colour file; the free colour field that replaces Kimai's colour list in its edit forms. |
 | `EventSubscriber/` | Hooks into Kimai: menu, permissions, page actions, settings page, the "lock colour" field, colour for new entries, stylesheet and script on every page. |
 | `Resources/views/`, `Resources/assets/` | Templates and their shared macros; the plugin's stylesheet and the script of the colour field. `Resources/views/_kit/` is the vendored Kimai plugin kit, never edited here. |
 | `Resources/translations/` | All texts, German and English. Generated from `dev/translations.php`, never edited by hand; `kpu.*.xlf` are the kit's texts, vendored. |

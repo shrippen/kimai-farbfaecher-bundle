@@ -14,6 +14,7 @@ use App\Utils\PageSetup;
 use KimaiPlugin\FarbfaecherBundle\Color\Oklab;
 use KimaiPlugin\FarbfaecherBundle\Configuration\FarbfaecherConfiguration as Config;
 use KimaiPlugin\FarbfaecherBundle\Form\PlanForm;
+use KimaiPlugin\FarbfaecherBundle\Form\SchemeForm;
 use KimaiPlugin\FarbfaecherBundle\Model\Clash;
 use KimaiPlugin\FarbfaecherBundle\Model\ColorGraph;
 use KimaiPlugin\FarbfaecherBundle\Model\ColorNode;
@@ -22,9 +23,13 @@ use KimaiPlugin\FarbfaecherBundle\Model\WriteResult;
 use KimaiPlugin\FarbfaecherBundle\Service\BackupException;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorEngine;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorPlanner;
+use KimaiPlugin\FarbfaecherBundle\Service\ColorScheme;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorWriter;
 use KimaiPlugin\FarbfaecherBundle\Service\GraphBuilder;
+use KimaiPlugin\FarbfaecherBundle\Service\SchemeException;
 use KimaiPlugin\FarbfaecherBundle\Service\SessionStore;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,6 +41,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Overview ──► plan (preview, stored in session) ──► apply ──► undo (15 min) / restore from history
  *                                                                          (history/{backup} shows it first)
+ * export ──► YAML file ──► import ──► plan ──► …
  */
 #[Route(path: '/admin/farbfaecher')]
 #[IsGranted('farbfaecher')]
@@ -55,6 +61,7 @@ final class FarbfaecherController extends AbstractController
         private readonly ColorEngine $engine,
         private readonly ColorPlanner $planner,
         private readonly ColorWriter $writer,
+        private readonly ColorScheme $scheme,
         private readonly SessionStore $sessionStore,
         private readonly Config $configuration,
         private readonly TranslatorInterface $translator,
@@ -72,6 +79,8 @@ final class FarbfaecherController extends AbstractController
             'action' => $this->generateUrl('farbfaecher_plan'),
         ]);
 
+        $schemeForm = $this->createForm(SchemeForm::class, null, ['action' => $this->generateUrl('farbfaecher_import')]);
+
         return $this->render('@Farbfaecher/index.html.twig', [
             'page_setup' => $this->page('farbfaecher.title', 'farbfaecher'),
             'config' => $this->configuration,
@@ -79,6 +88,7 @@ final class FarbfaecherController extends AbstractController
             'palette' => array_map(fn ($c) => $c->hex, $this->engine->getStyle()->colors()),
             'graph' => $graph,
             'form' => $form->createView(),
+            'scheme_form' => $schemeForm->createView(),
             'clashes' => \array_slice($clashes, 0, self::MAX_CLASHES),
             'clash_count' => \count($clashes),
             'levels' => $this->countLevels($clashes),
@@ -105,26 +115,67 @@ final class FarbfaecherController extends AbstractController
         $graph = $this->graphBuilder->build($this->configuration->getWindowDays());
         $plan = $this->planner->plan($graph, $values['scope'], $values['strategy']);
 
-        // the apply request writes exactly what is shown here, not a recomputed plan
-        $colors = [];
-        foreach ($plan['changes'] as $change) {
-            $colors[$change->node->getKey()] = $change->newColor;
-        }
         $scopeLabel = $this->translator->trans('farbfaecher.scope.' . $values['scope']);
         $strategyLabel = $this->translator->trans('farbfaecher.strategy.' . $values['strategy']);
-        $planId = $this->sessionStore->savePlan($colors, $scopeLabel . ' · ' . $strategyLabel);
 
-        return $this->render('@Farbfaecher/plan.html.twig', [
-            'page_setup' => $this->page('farbfaecher.title_plan', 'farbfaecher_plan'),
+        return $this->showPlan($plan, $scopeLabel . ' · ' . $strategyLabel, [
             'scope_label' => $scopeLabel,
             'strategy_label' => $strategyLabel,
             'themed' => $this->engine->getStyle()->isThemed(),
-            'plan_id' => $planId,
-            'groups' => $this->groupChanges($plan['changes']),
-            'change_count' => \count($plan['changes']),
-            'before' => $this->countLevels($plan['before']),
-            'after' => $this->countLevels($plan['after']),
-            'remaining' => \array_slice($plan['after'], 0, self::MAX_REMAINING),
+        ]);
+    }
+
+    /**
+     * All own colors as a file for another Kimai.
+     */
+    #[Route(path: '/export', name: 'farbfaecher_export', methods: ['GET'])]
+    public function export(): Response
+    {
+        $graph = $this->graphBuilder->build($this->configuration->getWindowDays());
+        $file = 'farbfaecher-' . date('Y-m-d') . '.yaml';
+
+        return new Response($this->scheme->export($graph), Response::HTTP_OK, [
+            'Content-Type' => 'application/yaml; charset=utf-8',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $file),
+        ]);
+    }
+
+    /**
+     * An uploaded scheme file becomes a plan like any other: preview, apply, undo.
+     */
+    #[Route(path: '/import', name: 'farbfaecher_import', methods: ['POST'])]
+    public function import(Request $request): Response
+    {
+        $form = $this->createForm(SchemeForm::class);
+        $form->handleRequest($request);
+        $file = $form->isSubmitted() && $form->isValid() ? $form->get('file')->getData() : null;
+        if (!$file instanceof UploadedFile) {
+            return $this->fail($request, $this->translator->trans('farbfaecher.import.error.upload'));
+        }
+
+        $graph = $this->graphBuilder->build($this->configuration->getWindowDays());
+        try {
+            $import = $this->scheme->read($file->getContent(), $graph);
+        } catch (SchemeException $ex) {
+            return $this->fail($request, $this->translator->trans($ex->getMessage(), ['%number%' => $ex->entry]));
+        }
+
+        $overrides = [];
+        foreach ($import['changes'] as $change) {
+            $overrides[$change->node->getKey()] = $change->newColor;
+        }
+        $plan = [
+            'changes' => $import['changes'],
+            'before' => $this->engine->analyze($graph),
+            'after' => $this->engine->analyze($graph, $overrides),
+        ];
+        $label = $this->translator->trans('farbfaecher.history.imported');
+
+        return $this->showPlan($plan, $label, [
+            'context' => [$label],
+            'skipped' => $import['skipped'],
+            // the page is the answer to an upload: a reload must not send the file again
+            'reload_url' => $this->generateUrl('farbfaecher'),
         ]);
     }
 
@@ -266,6 +317,30 @@ final class FarbfaecherController extends AbstractController
     private function planDefaults(): array
     {
         return ['scope' => ColorPlanner::SCOPE_CLASHES, 'strategy' => $this->configuration->getStrategy()];
+    }
+
+    /**
+     * The plan preview. The apply request writes exactly what is shown here, not a recomputed plan.
+     *
+     * @param array{changes: list<PlannedChange>, before: list<Clash>, after: list<Clash>} $plan
+     * @param array<string, mixed> $view what only this kind of plan shows
+     */
+    private function showPlan(array $plan, string $label, array $view): Response
+    {
+        $colors = [];
+        foreach ($plan['changes'] as $change) {
+            $colors[$change->node->getKey()] = $change->newColor;
+        }
+
+        return $this->render('@Farbfaecher/plan.html.twig', $view + [
+            'page_setup' => $this->page('farbfaecher.title_plan', 'farbfaecher_plan'),
+            'plan_id' => $this->sessionStore->savePlan($colors, $label),
+            'groups' => $this->groupChanges($plan['changes']),
+            'change_count' => \count($plan['changes']),
+            'before' => $this->countLevels($plan['before']),
+            'after' => $this->countLevels($plan['after']),
+            'remaining' => \array_slice($plan['after'], 0, self::MAX_REMAINING),
+        ]);
     }
 
     private function page(string $title, string $actionName): PageSetup

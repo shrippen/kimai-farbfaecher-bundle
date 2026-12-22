@@ -14,6 +14,12 @@
 {% block javascripts %}
     {{ parent() }}
     {% include '@Farbfaecher/_kit/assets.html.twig' with {kpu_part: 'js'} %}
+    {% if reload_url is defined %}
+        <script>
+            // shown after an upload: reloading (also after "apply") opens the overview instead
+            window.history.replaceState(null, '', {{ reload_url|json_encode|raw }});
+        </script>
+    {% endif %}
     <script>
         // every proposed change starts selected, the user deselects what should stay
         document.addEventListener('kimai.initialized', function () {
@@ -27,7 +33,8 @@
 {% endblock %}
 
 {% block page_intro %}
-    {{ kit.context_line([scope_label, strategy_label, (themed ? 'farbfaecher.palette.theme' : 'farbfaecher.palette.free')|trans]) }}
+    {# an imported file has its own context line #}
+    {{ kit.context_line(context is defined ? context : [scope_label, strategy_label, (themed ? 'farbfaecher.palette.theme' : 'farbfaecher.palette.free')|trans]) }}
     {{ parent() }}
 {% endblock %}
 
@@ -42,6 +49,29 @@
         {label: 'farbfaecher.kpi.before'|trans, value: (before|reduce((sum, n) => sum + n, 0))|amount, details: ['critical', 'warning', 'info']|map(l => {label: ('farbfaecher.level.' ~ l)|trans, value: before[l]|amount, tier: {critical: 3, warning: 1, info: null}[l]})},
         {label: 'farbfaecher.kpi.after'|trans, value: (after|reduce((sum, n) => sum + n, 0))|amount, details: ['critical', 'warning', 'info']|map(l => {label: ('farbfaecher.level.' ~ l)|trans, value: after[l]|amount, tier: {critical: 3, warning: 1, info: null}[l]})},
     ]) }}
+
+    {# entries of an imported file that are left out, and why #}
+    {% if skipped|default([]) is not empty %}
+        <div class="card mb-3">
+            <div class="card-header"><h3 class="card-title">{{ 'farbfaecher.import.skipped'|trans }}</h3></div>
+            {% set columns = {
+                'type': {class: 'd-none d-md-table-cell w-min', orderBy: false, title: 'farbfaecher.column.type'},
+                'entry': {class: 'alwaysVisible', orderBy: false, title: 'farbfaecher.column.entity'},
+                'color': {class: 'alwaysVisible w-min', orderBy: false, title: 'farbfaecher.column.colors'},
+                'reason': {class: 'alwaysVisible', orderBy: false, title: 'farbfaecher.column.reason'},
+            } %}
+            {{ tables.datatable_header('farbfaecher_skipped', columns, null, {boxClass: 'kpu-table-wrap', columnConfig: false, sticky: false}) }}
+                {% for entry in skipped %}
+                    <tr>
+                        <td class="{{ datatable_column_class('farbfaecher_skipped', 'type') }} text-secondary">{{ ff.type_label(entry.type) }}</td>
+                        <td class="{{ datatable_column_class('farbfaecher_skipped', 'entry') }}">{{ entry.path }}</td>
+                        <td class="{{ datatable_column_class('farbfaecher_skipped', 'color') }}"><span class="ff-pair">{{ ff.mark(entry.color) }} <span class="kpu-num small">{{ entry.color }}</span></span></td>
+                        <td class="{{ datatable_column_class('farbfaecher_skipped', 'reason') }} text-secondary">{{ ('farbfaecher.skip.' ~ entry.reason.value)|trans }}</td>
+                    </tr>
+                {% endfor %}
+            {{ tables.data_table_footer(null, null, null) }}
+        </div>
+    {% endif %}
 
     {% if change_count == 0 %}
         {{ kit.empty_state('farbfaecher.plan.empty'|trans, path('farbfaecher'), 'farbfaecher.action.overview'|trans) }}

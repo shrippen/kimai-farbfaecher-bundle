@@ -201,4 +201,24 @@
             {{ tables.data_table_footer(backups, {routeName: 'farbfaecher', routeParams: {'_fragment': 'farbfaecher-history'}}, null) }}
         {% endif %}
     </div>
+
+    {# Carry the colors to another Kimai; an import is previewed like a proposal #}
+    <div class="card mb-3">
+        <div class="card-header">
+            <h3 class="card-title">{{ 'farbfaecher.scheme.title'|trans }}</h3>
+            <div class="card-actions">
+                <a href="{{ path('farbfaecher_export') }}" class="btn">{{ icon('download', true) }} {{ 'farbfaecher.scheme.export'|trans }}</a>
+            </div>
+        </div>
+        <div class="card-body">
+            {{ form_start(scheme_form) }}
+            <div class="row g-3 align-items-start">
+                <div class="col-md-9">{{ form_row(scheme_form.file) }}</div>
+                <div class="col-md-3 pt-md-4">
+                    <button type="submit" class="btn w-100">{{ icon('visibility', true) }} {{ 'farbfaecher.import.submit'|trans }}</button>
+                </div>
+            </div>
+            {{ form_end(scheme_form) }}
+        </div>
+    </div>
 {% endblock %}

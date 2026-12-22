@@ -16,6 +16,8 @@ final class PlannedChange
     public const REASON_RECOLOR = 'recolor';
     /** parent got a new color, the child follows to keep the color family */
     public const REASON_FOLLOW = 'follow';
+    /** taken from an imported color scheme file */
+    public const REASON_IMPORT = 'import';
 
     public function __construct(
         public readonly ColorNode $node,

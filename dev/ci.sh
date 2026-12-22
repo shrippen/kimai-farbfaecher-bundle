@@ -7,6 +7,7 @@
 #       ──► admin + sample data (dev/seed.php) ──► PHPUnit (dev/tests): color math, planning, writing (rolled back)
 #       ──► kimai:farbfaecher:analyze (no critical clash left, no duplicate color)
 #       ──► php -S: login, overview, plan preview, suggest JSON, apply ──► undo, apply ──► history ──► restore
+#       ──► export a color scheme ──► apply ──► import it ──► undo
 #
 # env: DATABASE_URL, e.g. mysql://kimai:kimai@127.0.0.1:3306/kimai?charset=utf8mb4&serverVersion=10.11.0-MariaDB
 set -euo pipefail
@@ -105,15 +106,20 @@ post() {
 json() { php -r '$v = json_decode(stream_get_contents(STDIN), true); foreach (explode(".", $argv[1]) as $k) { $v = $v[$k] ?? ""; } echo $v;' "$1"; }
 page() { curl -sf -c "$JAR" -b "$JAR" "$BASE$1"; }
 
-# apply_plan: applies a fresh plan as the page does, sets $answer, fails on an HTTP error
-apply_plan() {
-    local html url token keys
-    html="$(page "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical")"
+# apply_page <html>: applies the plan shown on that page as the page does, sets $answer, fails on an HTTP error
+apply_page() {
+    local html="$1" url token keys
     url="$(grep -oE '/en/admin/farbfaecher/apply/[0-9a-f]{12}' <<< "$html" | head -1)"
     token="$(grep -A1 "$url" <<< "$html" | grep -oE 'name="_token" value="[^"]+"' | head -1 | sed -E 's/.*value="([^"]+)"/\1/')"
     mapfile -t keys < <(grep -oE 'name="ids\[\]" value="[^"]+"' <<< "$html" | sed -E 's/.*value="([^"]+)"/\1/')
     test -n "$url" && test -n "$token" && test "${#keys[@]}" -gt 0 || fail "plan page without form"
     answer="$(post "$url" "$token" "${keys[@]}")"
+}
+# apply_plan: the same with a fresh plan
+apply_plan() { apply_page "$(page "/en/admin/farbfaecher/plan?scope=clashes&strategy=hierarchical")"; }
+# upload <file> <token>: prints the page that follows the upload
+upload() {
+    curl -sfL -c "$JAR" -b "$JAR" -F "scheme_form[file]=@$1" -F "scheme_form[_token]=$2" "$BASE/en/admin/farbfaecher/import"
 }
 
 before="$(colors)"
@@ -162,6 +168,34 @@ for url in "$apply_url" "/en/admin/farbfaecher/undo/$backup" "/en/admin/farbfaec
     grep -q "invalid security token" <<< "$answer" || fail "$url with a wrong token: $answer"
 done
 echo "ok token check"
+
+step "Color scheme file"
+scheme="$(mktemp)"
+page "/en/admin/farbfaecher/export" > "$scheme"
+grep -q '^format: 1' "$scheme" || fail "export without format"
+original="$(colors)"
+apply_plan || fail "apply: $answer"
+changed="$(colors)"
+test "$changed" != "$original" || fail "apply changed nothing"
+form_token="$(page "/en/admin/farbfaecher" | grep -oE 'name="scheme_form\[_token\]"[^>]*value="[^"]+"' | sed -E 's/.*value="([^"]+)"/\1/')"
+test -n "$form_token" || fail "no upload form"
+
+echo "format: 2" > "$scheme.bad"
+# flash messages arrive as a JavaScript string: blanks are written \u0020
+html="$(upload "$scheme.bad" "$form_token")"
+grep -qF 'Unknown\u0020format' <<< "$html" || fail "no error for a wrong format"
+html="$(upload "$scheme" wrong)"
+grep -qF 'file\u0020was\u0020not\u0020accepted' <<< "$html" || fail "upload with a wrong token accepted"
+echo "ok bad uploads"
+
+apply_page "$(upload "$scheme" "$form_token")" || fail "import: $answer"
+# every entry with a color in the file has it again, the others are left alone
+lost="$(comm -23 <(grep -v ' -$' <<< "$original" | sort) <(colors | sort))"
+test -z "$lost" || fail "import does not bring back: $lost"
+echo "ok import: $(json message <<< "$answer")"
+post "$(json undo.url <<< "$answer")" "$(json undo.token <<< "$answer")" > /dev/null || fail "undo: request failed"
+test "$(colors)" = "$changed" || fail "undo of the import does not bring back every color"
+echo "ok undo of the import"
 
 echo
 echo "All checks passed."

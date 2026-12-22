@@ -318,6 +318,86 @@
         <source>farbfaecher.effect.deleted</source>
         <target>Skipped: deleted</target>
       </trans-unit>
+      <trans-unit id="lRyGn2l" resname="farbfaecher.scheme.title">
+        <source>farbfaecher.scheme.title</source>
+        <target>Color scheme file</target>
+      </trans-unit>
+      <trans-unit id="dMZgnJY" resname="farbfaecher.scheme.export">
+        <source>farbfaecher.scheme.export</source>
+        <target>Export colors</target>
+      </trans-unit>
+      <trans-unit id="VL2SwG0" resname="farbfaecher.history.imported">
+        <source>farbfaecher.history.imported</source>
+        <target>Color scheme imported</target>
+      </trans-unit>
+      <trans-unit id="ikxoZiI" resname="farbfaecher.import.file">
+        <source>farbfaecher.import.file</source>
+        <target>Import a file</target>
+      </trans-unit>
+      <trans-unit id="sDLijpg" resname="farbfaecher.import.help">
+        <source>farbfaecher.import.help</source>
+        <target>An exported YAML file. Entries are matched by their names. A preview comes first.</target>
+      </trans-unit>
+      <trans-unit id="dW9Gggz" resname="farbfaecher.import.submit">
+        <source>farbfaecher.import.submit</source>
+        <target>Show preview</target>
+      </trans-unit>
+      <trans-unit id="nr2zVll" resname="farbfaecher.import.skipped">
+        <source>farbfaecher.import.skipped</source>
+        <target>Skipped entries</target>
+      </trans-unit>
+      <trans-unit id="Y9oiljm" resname="farbfaecher.import.error.upload">
+        <source>farbfaecher.import.error.upload</source>
+        <target>The file was not accepted. Reload the page and choose it again.</target>
+      </trans-unit>
+      <trans-unit id="q-TMKiP" resname="farbfaecher.import.error.size">
+        <source>farbfaecher.import.error.size</source>
+        <target>The file is larger than 512 KB.</target>
+      </trans-unit>
+      <trans-unit id="N6CcqmT" resname="farbfaecher.import.error.yaml">
+        <source>farbfaecher.import.error.yaml</source>
+        <target>The file is not readable YAML.</target>
+      </trans-unit>
+      <trans-unit id="zaDwllD" resname="farbfaecher.import.error.structure">
+        <source>farbfaecher.import.error.structure</source>
+        <target>This is not a color scheme file: "format" and the list "colors" are expected.</target>
+      </trans-unit>
+      <trans-unit id="I7DGylc" resname="farbfaecher.import.error.format">
+        <source>farbfaecher.import.error.format</source>
+        <target>Unknown format: only "format: 1" is read.</target>
+      </trans-unit>
+      <trans-unit id="IIpC3VJ" resname="farbfaecher.import.error.type">
+        <source>farbfaecher.import.error.type</source>
+        <target>Entry %number%: "type" must be customer, project or activity.</target>
+      </trans-unit>
+      <trans-unit id="HXbAGVp" resname="farbfaecher.import.error.path">
+        <source>farbfaecher.import.error.path</source>
+        <target>Entry %number%: "path" must be the list of names (customer, project, activity).</target>
+      </trans-unit>
+      <trans-unit id="82n8lAM" resname="farbfaecher.import.error.color">
+        <source>farbfaecher.import.error.color</source>
+        <target>Entry %number%: "color" is not a color like '#3a7bd5'.</target>
+      </trans-unit>
+      <trans-unit id="WhDSk-v" resname="farbfaecher.skip.missing">
+        <source>farbfaecher.skip.missing</source>
+        <target>Does not exist here</target>
+      </trans-unit>
+      <trans-unit id="3bj5-Ir" resname="farbfaecher.skip.ambiguous">
+        <source>farbfaecher.skip.ambiguous</source>
+        <target>Name exists more than once here</target>
+      </trans-unit>
+      <trans-unit id="WF9Y51m" resname="farbfaecher.skip.duplicate">
+        <source>farbfaecher.skip.duplicate</source>
+        <target>Name is in the file more than once</target>
+      </trans-unit>
+      <trans-unit id="S7LQIi8" resname="farbfaecher.skip.locked">
+        <source>farbfaecher.skip.locked</source>
+        <target>Locked</target>
+      </trans-unit>
+      <trans-unit id="2lBRca6" resname="farbfaecher.reason.import">
+        <source>farbfaecher.reason.import</source>
+        <target>From the file</target>
+      </trans-unit>
       <trans-unit id="j9bTrQB" resname="farbfaecher.reason.missing">
         <source>farbfaecher.reason.missing</source>
         <target>Had no color</target>
