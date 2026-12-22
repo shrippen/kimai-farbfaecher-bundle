@@ -86,6 +86,7 @@ ColorWriter       schreibt Farben, sichert jeden Stand als JSON, stellt nur Unve
 - *Zusammenhängend* und *maximal unterscheidbar* widersprechen sich: Geschwister im selben Farbton liegen enger beieinander.
 - Die Palette „Kimai-Farbliste“ ist kleiner als der freie Farbraum, dadurch bleiben eher Clashes übrig. Eine begrenzte Palettengröße verstärkt das: Bei mehr Einträgen als Farben wiederholen sich Farben, die Analyse zeigt das als Clashes.
 - Farben werden direkt gespeichert, Kimais Update-Events laufen dabei nicht.
+- Eine Farbschema-Datei darf höchstens 512 KB groß sein, das sind rund 5000 Farben. Ein größerer Export lässt sich nicht wieder importieren.
 
 ## Lizenz
 
