@@ -288,7 +288,7 @@
       </trans-unit>
       <trans-unit id="j8a_GAF" resname="farbfaecher.column.change">
         <source>farbfaecher.column.change</source>
-        <target>Vorher → Nachher</target>
+        <target>Damalige Änderung</target>
       </trans-unit>
       <trans-unit id="zC-pCVw" resname="farbfaecher.column.effect">
         <source>farbfaecher.column.effect</source>

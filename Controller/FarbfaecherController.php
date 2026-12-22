@@ -194,7 +194,7 @@ final class FarbfaecherController extends AbstractController
     }
 
     /**
-     * "…" menu of the history: restores an older state, itself undoable.
+     * "…" menu and details page of the history: restores an older state, itself undoable.
      */
     #[Route(path: '/restore/{backup}', name: 'farbfaecher_restore', methods: ['POST'])]
     public function restore(string $backup, Request $request): Response
