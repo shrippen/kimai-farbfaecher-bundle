@@ -131,6 +131,12 @@ html="$(page "/en/admin/farbfaecher")"
 grep -q "$backup" <<< "$html" || fail "history without $backup"
 check "/en/admin/farbfaecher/history/$backup" "Is reset"
 check "/en/admin/farbfaecher?page=99" "$backup"
+# a full page of newer ones moves the oldest backup to page 2
+data="$KIMAI/var/data/farbfaecher"
+for i in $(seq 10 29); do cp "$data/$backup.json" "$data/backup-20990101-0000$i-000000.json"; done
+grep -q "$backup" <<< "$(page "/en/admin/farbfaecher")" && fail "page 1 is not limited"
+check "/en/admin/farbfaecher?page=2" "$backup"
+rm "$data"/backup-20990101-*.json
 code="$(curl -s -o /dev/null -w '%{http_code}' -c "$JAR" -b "$JAR" "$BASE/en/admin/farbfaecher/history/backup-20000101-000000-000000")"
 test "$code" = "404" || fail "unknown backup: HTTP $code"
 echo "ok unknown backup 404"
