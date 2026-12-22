@@ -68,7 +68,8 @@ done
 
 step "HTTP"
 # EGPCS: the built-in server otherwise hides environment variables (DATABASE_URL) from Symfony
-php -d memory_limit=-1 -d variables_order=EGPCS -S "127.0.0.1:$PORT" -t "$KIMAI/public" "$KIMAI/public/index.php" > /tmp/farbfaecher-ci-http.log 2>&1 &
+# no JIT: with it (setup-php turns it on) PHP 8.3 now and then dies with a segmentation fault here
+php -d memory_limit=-1 -d variables_order=EGPCS -d opcache.jit=disable -S "127.0.0.1:$PORT" -t "$KIMAI/public" "$KIMAI/public/index.php" > /tmp/farbfaecher-ci-http.log 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT
 for _ in $(seq 1 30); do curl -sf -o /dev/null "$BASE/en/login" && break; sleep 1; done
