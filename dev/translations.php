@@ -155,7 +155,7 @@ $config = [
     'farbfaecher.color_blind' => ['Rot-Grün-Sehschwäche berücksichtigen', 'Consider red/green color blindness'],
     'farbfaecher.color_blind.help' => ['Farben müssen sich auch unter simulierter Deuteranopie und Protanopie unterscheiden. Das verkleinert den nutzbaren Farbraum.', 'Colors must also differ under simulated deuteranopia and protanopia. This shrinks the usable color space.'],
     'farbfaecher.update_check' => ['Nach Updates suchen', 'Check for updates'],
-    'farbfaecher.update_check.help' => ['Der Browser von Nutzern mit dem Recht „plugins“ ruft höchstens einmal am Tag https://shrippen.github.io/versions.json ab, ohne Parameter (nach einem Fehler beim nächsten Aufruf wieder). Bei neuerer Version zeigt die Übersicht einen Hinweis. Es wird nichts geladen oder installiert.', 'The browser of users with the “plugins” permission fetches https://shrippen.github.io/versions.json at most once a day, without parameters (after a failure again on the next visit). The overview shows a hint if there is a newer version. Nothing is downloaded or installed.'],
+    'farbfaecher.update_check.help' => ['Der Browser von Nutzern mit dem Recht „plugins“ ruft höchstens einmal am Tag https://shrippen.github.io/versions.json ab, ohne Parameter. Bei neuerer Version zeigt die Übersicht einen Hinweis. Es wird nichts geladen oder installiert.', 'The browser of users with the “plugins” permission fetches https://shrippen.github.io/versions.json at most once a day, without parameters. The overview shows a hint if there is a newer version. Nothing is downloaded or installed.'],
 ];
 
 function write(string $dir, string $domain, array $units): void
