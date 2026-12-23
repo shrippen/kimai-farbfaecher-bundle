@@ -230,6 +230,145 @@ final class ColorWriterTest extends TestCase
         self::assertNull($this->writer->preview('backup-20260101-000000-abcdef'));
     }
 
+    /**
+     * The new backup and the newest 99 of the others stay. Foreign files in the folder are never touched.
+     */
+    public function testKeepsNewestHundredBackups(): void
+    {
+        $dir = $this->fillFolder('backup-20200101-%06d-abcdef.json', 120);
+        $foreign = ['notes.txt', 'backup-old.json', 'backup-20100101-000000-abcdef.json.bak'];
+        foreach ($foreign as $name) {
+            touch($dir . '/' . $name);
+        }
+
+        $result = $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
+
+        $expected = [...$foreign, $result->backupId . '.json'];
+        foreach (range(21, 119) as $number) {
+            $expected[] = sprintf('backup-20200101-%06d-abcdef.json', $number);
+        }
+        sort($expected);
+        self::assertSame($expected, $this->files($dir));
+    }
+
+    /**
+     * The clock was wrong once: every other backup looks newer than the one just written.
+     */
+    public function testNeverDeletesTheBackupJustWritten(): void
+    {
+        $dir = $this->fillFolder('backup-20990101-%06d-abcdef.json', 100);
+
+        $result = $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
+
+        self::assertTrue($this->writer->hasBackup((string) $result->backupId));
+        // the misdated ones stay until their time has come
+        self::assertCount(101, $this->files($dir));
+
+        // the next change does not take it either
+        $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
+        self::assertTrue($this->writer->hasBackup((string) $result->backupId));
+    }
+
+    /**
+     * Names hold the local time of the user: 05:00 in New York is later than 10:00 in Berlin.
+     */
+    public function testDeletesTheOldestAcrossTimeZones(): void
+    {
+        $dir = $this->fillFolder('backup-20200102-%06d-abcdef.json', 98);
+        $this->writeFile($dir . '/backup-20200101-100000-abcdef.json', new \DateTimeImmutable('2020-01-01T10:00:00+01:00'));
+        $this->writeFile($dir . '/backup-20200101-050000-abcdef.json', new \DateTimeImmutable('2020-01-01T05:00:00-05:00'));
+
+        $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
+
+        self::assertFileExists($dir . '/backup-20200101-050000-abcdef.json');
+        self::assertFileDoesNotExist($dir . '/backup-20200101-100000-abcdef.json');
+    }
+
+    /**
+     * The clock was set back a little since the last change, so its backup is the newest and still in the future.
+     */
+    public function testKeepsABackupFromTheNearFuture(): void
+    {
+        $dir = $this->fillFolder('backup-20200102-%06d-abcdef.json', 99);
+        $fresh = $dir . '/backup-20200103-000000-abcdef.json';
+        $this->writeFile($fresh, new \DateTimeImmutable('+5 minutes'));
+
+        $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
+
+        self::assertFileExists($fresh);
+    }
+
+    /**
+     * What cannot be read might be a state somebody still needs.
+     */
+    public function testKeepsUnreadableBackups(): void
+    {
+        $dir = $this->fillFolder('backup-20200102-%06d-abcdef.json', 100);
+        file_put_contents($dir . '/backup-20200101-000000-abcdef.json', '{"created": ');
+
+        $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#ff0000'], 'Label', 'anna');
+
+        self::assertFileExists($dir . '/backup-20200101-000000-abcdef.json');
+    }
+
+    public function testFailedCleanupKeepsTheChange(): void
+    {
+        $dir = $this->fillFolder('backup-20200101-%06d-abcdef.json', 101);
+        $id = $this->createCustomer('#0000ff');
+
+        UnlinkFailure::$active = true;
+        try {
+            $result = $this->writer->apply(['customer:' . $id => '#ff0000'], 'Label', 'anna');
+        } finally {
+            UnlinkFailure::$active = false;
+        }
+
+        self::assertSame([1, '#ff0000'], [$result->count, $this->storedColor($id)]);
+        self::assertCount(102, $this->files($dir));
+
+        // tried again after the next change
+        $this->writer->apply(['customer:' . $id => '#00ff00'], 'Label', 'anna');
+        self::assertCount(100, $this->files($dir));
+    }
+
+    public function testNoCleanupWithoutAChange(): void
+    {
+        $dir = $this->fillFolder('backup-20200101-%06d-abcdef.json', 101);
+
+        $this->writer->apply(['customer:' . $this->createCustomer('#0000ff') => '#0000ff'], 'Label', 'anna');
+
+        self::assertCount(101, $this->files($dir));
+    }
+
+    /**
+     * @param string $pattern file name with a place for the number
+     * @return string the backup folder
+     */
+    private function fillFolder(string $pattern, int $count): string
+    {
+        $first = new \DateTimeImmutable(sscanf($pattern, 'backup-%8s')[0] . ' UTC');
+        $dir = $this->dataDirectory . '/farbfaecher';
+        mkdir($dir);
+        for ($number = 0; $number < $count; $number++) {
+            $this->writeFile($dir . '/' . sprintf($pattern, $number), $first->modify('+' . $number . ' seconds'));
+        }
+
+        return $dir;
+    }
+
+    private function writeFile(string $file, \DateTimeImmutable $created): void
+    {
+        file_put_contents($file, json_encode(['created' => $created->format(\DATE_ATOM), 'changes' => []], \JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return list<string> sorted names
+     */
+    private function files(string $dir): array
+    {
+        return array_values(array_diff(scandir($dir) ?: [], ['.', '..']));
+    }
+
     public function testHistoryIsPagedNewestFirst(): void
     {
         mkdir($this->dataDirectory . '/farbfaecher');

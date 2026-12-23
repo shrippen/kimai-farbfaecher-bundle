@@ -28,7 +28,9 @@ use Pagerfanta\Adapter\CallbackAdapter;
 final class ColorWriter
 {
     private const PAGE_SIZE = 20;
-    private const BACKUP_ID = '/^backup-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$/';
+    /** older backups are deleted after the next change */
+    private const MAX_BACKUPS = 100;
+    private const BACKUP_ID = '/^backup-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$/D';
     private const ENTITIES = [
         ColorNode::CUSTOMER => Customer::class,
         ColorNode::PROJECT => Project::class,
@@ -86,6 +88,7 @@ final class ColorWriter
         }
 
         $this->entityManager->flush();
+        $this->deleteOldBackups($backupId);
 
         return new WriteResult(\count($backup), $backupId, locked: $locked);
     }
@@ -98,8 +101,7 @@ final class ColorWriter
      */
     public function listBackups(int $page = 1): Pagination
     {
-        $files = glob($this->getDirectory() . '/backup-*.json') ?: [];
-        rsort($files);
+        $files = $this->backupFiles();
 
         $history = new Pagination(new CallbackAdapter(
             static fn (): int => \count($files),
@@ -276,6 +278,42 @@ final class ColorWriter
         }
 
         return $id;
+    }
+
+    /**
+     * Keeps the given backup and the newest of the others. A file that cannot be deleted stays and is tried
+     * again after the next change; the colors are written already.
+     */
+    private function deleteOldBackups(string $newBackupId): void
+    {
+        $now = time();
+        $written = [];
+        foreach (array_diff($this->backupFiles(), [$this->backupFile($newBackupId)]) as $file) {
+            // not by name: it holds the local time of the user who made the change
+            $time = strtotime((string) ($this->readFile($file)['created'] ?? ''));
+            // unreadable or from the future (the clock was wrong): the age is unknown, so it stays and does not count
+            if ($time === false || $time > $now) {
+                continue;
+            }
+            $written[$file] = $time;
+        }
+
+        arsort($written);
+        foreach (\array_slice(array_keys($written), self::MAX_BACKUPS - 1) as $file) {
+            @unlink($file);
+        }
+    }
+
+    /**
+     * @return list<string> paths of the own backups, newest first; other files in the folder are left out
+     */
+    private function backupFiles(): array
+    {
+        $files = glob($this->getDirectory() . '/backup-*.json') ?: [];
+        $own = array_filter($files, static fn (string $file) => preg_match(self::BACKUP_ID, basename($file, '.json')) === 1);
+        rsort($own);
+
+        return $own;
     }
 
     private function lastError(): string

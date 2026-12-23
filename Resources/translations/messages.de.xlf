@@ -124,7 +124,7 @@
       </trans-unit>
       <trans-unit id="KSGhgxd" resname="farbfaecher.plan.backup_hint">
         <source>farbfaecher.plan.backup_hint</source>
-        <target>Die bisherigen Farben werden gesichert und lassen sich im Verlauf wiederherstellen.</target>
+        <target>Die bisherigen Farben werden gesichert und lassen sich im Verlauf wiederherstellen. Behalten werden die neuesten 100 Sicherungen.</target>
       </trans-unit>
       <trans-unit id="I3Q7-Xu" resname="farbfaecher.plan.remaining">
         <source>farbfaecher.plan.remaining</source>

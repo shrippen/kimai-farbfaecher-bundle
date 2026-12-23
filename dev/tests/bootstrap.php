@@ -19,3 +19,4 @@ require $kimai . '/vendor/autoload.php';
 (new Dotenv())->bootEnv($kimai . '/.env');
 
 require __DIR__ . '/GraphFixture.php';
+require __DIR__ . '/UnlinkFailure.php';

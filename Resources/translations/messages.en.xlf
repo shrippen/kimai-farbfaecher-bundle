@@ -124,7 +124,7 @@
       </trans-unit>
       <trans-unit id="KSGhgxd" resname="farbfaecher.plan.backup_hint">
         <source>farbfaecher.plan.backup_hint</source>
-        <target>The previous colors are backed up and can be restored from the history.</target>
+        <target>The previous colors are backed up and can be restored from the history. The newest 100 backups are kept.</target>
       </trans-unit>
       <trans-unit id="I3Q7-Xu" resname="farbfaecher.plan.remaining">
         <source>farbfaecher.plan.remaining</source>
