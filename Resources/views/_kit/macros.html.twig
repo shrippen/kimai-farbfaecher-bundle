@@ -548,6 +548,36 @@
 {%- endmacro %}
 
 {#
+    ink(src, label)
+    Bild aus Tinte auf Papier (seit 0.11), z. B. eine gespeicherte Unterschrift, im Rahmen. Im Dunkelmodus umgekehrt,
+    damit schwarze Tinte ohne weiße Fläche lesbar bleibt. Nicht für Fotos. Am besten durchsichtig (PNG):
+    ein Bild mit weißem Papier (JPEG) wird im Dunkelmodus zur schwarzen Fläche, die Tinte bleibt lesbar.
+    Beispiel: {{ kit.ink(signature, 'Unterschrift') }}
+#}
+{% macro ink(src, label) -%}
+    <span class="d-inline-block mw-100 border rounded p-2"><img src="{{ src }}" alt="{{ label }}" class="img-fluid kpu-ink"></span>
+{%- endmacro %}
+
+{#
+    split(list, map)
+    Liste neben Karte (seit 0.10): ab xl nebeneinander, darunter die Karte über der Liste; Karte und Tabellenkopf bleiben
+    beim Scrollen stehen. Die Karte füllt ihre Spalte (eigene Höhen am Karten-Element weglassen).
+    Verknüpfung: Zeilen mit data-kpu-map-id="<id>", dazu im Skript der Seite, nach Leaflet und dem Kit:
+        map.fitBounds(KimaiPluginUi.MapList.bounds(items), {padding: [20, 20], maxZoom: 15});
+        new KimaiPluginUi.MapList(map, items);   // items: [{id, lat, lng, radius, label, color, provisional}]
+    Lädt die Tabelle per Ereignis neu, ersetzt Kimai auch die Karte: dann beides bei 'kimai.reloadedContent' neu anlegen.
+    Die Liste ist ab xl höchstens 600 px breit: wenige Spalten. Eine breitere Tabelle rollt waagerecht, ihr Kopf klebt dann nicht.
+    Beispiel: {% set list %}{{ parent() }}{% endset %}{% set map %}{{ include('@…/_map.html.twig') }}{% endset %}{{ kit.split(list, map) }}
+    include() nicht direkt übergeben: Älteres Twig (z. B. in Kimai 2.40) maskiert die Karte dann.
+#}
+{% macro split(list, map) -%}
+    <div class="kpu-split">
+        <div class="kpu-split-list">{{ list }}</div>
+        <div class="kpu-split-map card">{{ map }}</div>
+    </div>
+{%- endmacro %}
+
+{#
     Tagesraster: bewusst NICHT im Kit. Das Wochenraster des Drehzettels (Tage × Stufen/Zuschläge) ist fachlich
     spezifisch und bleibt im Drehzettel-Plugin (siehe GUIDELINES.md, Abschnitt "Tagesraster").
 #}

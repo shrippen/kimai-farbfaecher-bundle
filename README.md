@@ -30,7 +30,7 @@ Einstellungen: System → Einstellungen → Farbfächer. Berechtigung: `farbfaec
 
 Gibt es eine neuere Version, zeigt die Übersicht einen Hinweis mit Link zur Release-Seite.
 
-- Abgerufen wird `https://shrippen.github.io/versions.json`, ohne Parameter, höchstens einmal am Tag; scheitert der Abruf, wieder beim nächsten Aufruf der Übersicht.
+- Abgerufen wird `https://shrippen.github.io/versions.json`, ohne Parameter, höchstens einmal am Tag, auch wenn der Abruf scheitert.
 - Nur im Browser von Nutzern mit dem Recht `plugins`.
 - Es wird nichts geladen oder installiert.
 - Abschalten: System → Einstellungen → Farbfächer → „Nach Updates suchen“.
