@@ -26,6 +26,8 @@
 
 {% block page_content_start %}
     {{ kit.result_callouts() }}
+    {# hidden until the browser finds a newer release, only for users who may manage plugins #}
+    {{ kit.update_hint('kimai-farbfaecher', version, {enabled: config.updateCheck}) }}
     {{ parent() }}
 {% endblock %}
 
@@ -37,7 +39,7 @@
         label: 'farbfaecher.kpi.clashes'|trans,
         value: clash_count|amount,
         highlight: true,
-        details: ['critical', 'warning', 'info']|map(l => {label: ('farbfaecher.level.' ~ l)|trans, value: levels[l]|amount, tier: {critical: 3, warning: 1, info: null}[l]}),
+        details: clash_levels|map(l => {label: l.label|trans, value: levels[l.value]|amount, tier: l.strength}),
     }] %}
     {% for type, row in stats %}
         {% set tiles = tiles|merge([{
@@ -119,7 +121,7 @@
                 {% for type, points in scatter %}
                     <div class="col-lg-4">
                         <div class="subheader mb-1">{{ plural[type]|trans }}</div>
-                        {# same mapping as the controller: hue 0–360° → 4–100 % #}
+                        {# same mapping as Service/ColorMap: hue 0–360° → 4–100 % #}
                         {% set ticks = [0, 60, 120, 180, 240, 300, 360] %}
                         <div class="ff-map" role="img" aria-label="{{ 'farbfaecher.map.title'|trans }} · {{ plural[type]|trans }}">
                             {% for h in ticks %}<span class="ff-map-line" style="left: {{ 4 + h / 360 * 96 }}%"></span>{% endfor %}
@@ -167,8 +169,8 @@
         <div class="card-footer text-secondary small">{{ 'farbfaecher.tree.help'|trans }}</div>
     </div>
 
-    {# History: every applied batch, restorable #}
-    <div class="card mb-3">
+    {# History: every applied batch, restorable; the fragment keeps the view here while paging #}
+    <div class="card mb-3" id="farbfaecher-history">
         <div class="card-header"><h3 class="card-title">{{ 'farbfaecher.history.title'|trans }}</h3></div>
         {% if backups is empty %}
             <div class="card-body">{{ kit.empty_state('farbfaecher.history.empty'|trans) }}</div>
@@ -189,6 +191,7 @@
                         <td class="{{ datatable_column_class('farbfaecher_history', 'count') }} kpu-num">{{ b.count|amount }}</td>
                         <td class="{{ datatable_column_class('farbfaecher_history', 'actions') }}">
                             {{ widgets.table_actions({
+                                'fas fa-eye': {url: path('farbfaecher_history', {backup: b.id}), title: 'farbfaecher.history.details', translation_domain: 'messages'},
                                 'fas fa-rotate-left': {url: '#', title: 'farbfaecher.history.restore', translation_domain: 'messages', attr: {
                                     'data-kpu-post': path('farbfaecher_restore', {backup: b.id}),
                                     'data-kpu-token': csrf_token('farbfaecher'),
@@ -197,7 +200,27 @@
                         </td>
                     </tr>
                 {% endfor %}
-            {{ tables.data_table_footer(null, null, null) }}
+            {{ tables.data_table_footer(backups, {routeName: 'farbfaecher', routeParams: {'_fragment': 'farbfaecher-history'}}, null) }}
         {% endif %}
+    </div>
+
+    {# Carry the colors to another Kimai; an import is previewed like a proposal #}
+    <div class="card mb-3">
+        <div class="card-header">
+            <h3 class="card-title">{{ 'farbfaecher.scheme.title'|trans }}</h3>
+            <div class="card-actions">
+                <a href="{{ path('farbfaecher_export') }}" class="btn">{{ icon('download', true) }} {{ 'farbfaecher.scheme.export'|trans }}</a>
+            </div>
+        </div>
+        <div class="card-body">
+            {{ form_start(scheme_form) }}
+            <div class="row g-3 align-items-start">
+                <div class="col-md-9">{{ form_row(scheme_form.file) }}</div>
+                <div class="col-md-3 pt-md-4">
+                    <button type="submit" class="btn w-100">{{ icon('visibility', true) }} {{ 'farbfaecher.import.submit'|trans }}</button>
+                </div>
+            </div>
+            {{ form_end(scheme_form) }}
+        </div>
     </div>
 {% endblock %}

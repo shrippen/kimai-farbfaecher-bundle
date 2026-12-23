@@ -12,16 +12,22 @@ namespace KimaiPlugin\FarbfaecherBundle\Service;
 use App\Entity\Activity;
 use App\Entity\Customer;
 use App\Entity\Project;
+use App\Utils\Pagination;
 use Doctrine\ORM\EntityManagerInterface;
 use KimaiPlugin\FarbfaecherBundle\Color\Oklab;
 use KimaiPlugin\FarbfaecherBundle\Model\ColorNode;
+use KimaiPlugin\FarbfaecherBundle\Model\RestoreEffect;
+use KimaiPlugin\FarbfaecherBundle\Model\RestoreEntry;
+use KimaiPlugin\FarbfaecherBundle\Model\RestorePreview;
 use KimaiPlugin\FarbfaecherBundle\Model\WriteResult;
+use Pagerfanta\Adapter\CallbackAdapter;
 
 /**
  * Writes colors directly to the entities and keeps a JSON backup of every batch, so it can be undone.
  */
 final class ColorWriter
 {
+    private const PAGE_SIZE = 20;
     private const BACKUP_ID = '/^backup-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$/';
     private const ENTITIES = [
         ColorNode::CUSTOMER => Customer::class,
@@ -36,29 +42,36 @@ final class ColorWriter
     }
 
     /**
+     * Locked entities are left alone and counted, also if they were locked after the preview or the backup.
+     *
      * @param array<string, string|null> $colors node key ("project:12") => hex color or null to remove the color
+     * @throws BackupException nothing was changed, because it could not be undone
      */
     public function apply(array $colors, string $label, string $user): WriteResult
     {
         $backup = [];
+        $entities = [];
+        $locked = 0;
         foreach ($colors as $key => $color) {
             $entity = $this->find($key);
             $color = $color === null ? null : Oklab::normalizeHex($color);
             if ($entity === null || $entity->getColor() === $color) {
                 continue;
             }
+            if ($this->isLocked($entity)) {
+                $locked++;
+                continue;
+            }
 
             $backup[] = ['key' => $key, 'name' => $entity->getName(), 'old' => $entity->getColor(), 'new' => $color];
-            $entity->setColor($color);
-            // Kimai entities use the DEFERRED_EXPLICIT change tracking policy
-            $this->entityManager->persist($entity);
+            $entities[] = $entity;
         }
 
         if (\count($backup) === 0) {
-            return new WriteResult(0, null);
+            return new WriteResult(0, null, locked: $locked);
         }
 
-        $this->entityManager->flush();
+        // backup first: a color without one could not be brought back
         $backupId = $this->writeBackup([
             'created' => (new \DateTimeImmutable())->format(\DATE_ATOM),
             'user' => $user,
@@ -66,18 +79,47 @@ final class ColorWriter
             'changes' => $backup,
         ]);
 
-        return new WriteResult(\count($backup), $backupId);
+        foreach ($entities as $i => $entity) {
+            $entity->setColor($backup[$i]['new']);
+            // Kimai entities use the DEFERRED_EXPLICIT change tracking policy
+            $this->entityManager->persist($entity);
+        }
+
+        $this->entityManager->flush();
+
+        return new WriteResult(\count($backup), $backupId, locked: $locked);
     }
 
     /**
-     * @return list<array{id: string, created: string, user: string, label: string, count: int}>
+     * One page of the history, newest first; only the files of that page are read.
+     *
+     * @param int $page out of range gives the first or the last page
+     * @return Pagination items: array{id: string, created: string, user: string, label: string, count: int}
      */
-    public function listBackups(): array
+    public function listBackups(int $page = 1): Pagination
     {
         $files = glob($this->getDirectory() . '/backup-*.json') ?: [];
         rsort($files);
+
+        $history = new Pagination(new CallbackAdapter(
+            static fn (): int => \count($files),
+            fn (int $offset, int $length): array => $this->summaries(\array_slice($files, $offset, $length)),
+        ));
+        $history->setMaxPerPage(self::PAGE_SIZE);
+        // Pagination itself turns a page behind the end into the last one
+        $history->setCurrentPage(max(1, $page));
+
+        return $history;
+    }
+
+    /**
+     * @param list<string> $files backup files
+     * @return list<array{id: string, created: string, user: string, label: string, count: int}>
+     */
+    private function summaries(array $files): array
+    {
         $result = [];
-        foreach (\array_slice($files, 0, 20) as $file) {
+        foreach ($files as $file) {
             $data = $this->readFile($file);
             if ($data === null) {
                 continue;
@@ -100,8 +142,29 @@ final class ColorWriter
     }
 
     /**
+     * What restore() would do with each change of the batch, null for an unknown backup.
+     */
+    public function preview(string $backupId): ?RestorePreview
+    {
+        $data = $this->readBackup($backupId);
+        if ($data === null) {
+            return null;
+        }
+
+        return new RestorePreview(
+            $backupId,
+            (string) ($data['created'] ?? ''),
+            (string) ($data['user'] ?? ''),
+            (string) ($data['label'] ?? ''),
+            array_map($this->judge(...), array_values($data['changes'] ?? [])),
+        );
+    }
+
+    /**
      * Restores the colors from before the given batch. The restore itself is backed up as well.
      * Entities whose color was changed again since then are left alone and counted as skipped.
+     *
+     * @throws BackupException nothing was changed, because it could not be undone
      */
     public function restore(string $backupId, string $label, string $user): WriteResult
     {
@@ -113,18 +176,49 @@ final class ColorWriter
         $colors = [];
         $skipped = 0;
         foreach ($data['changes'] ?? [] as $change) {
-            $key = (string) $change['key'];
-            $entity = $this->find($key);
-            if ($entity === null || $entity->getColor() !== ($change['new'] ?? null)) {
+            $entry = $this->judge($change);
+            if ($entry->effect->isSkipped()) {
                 $skipped++;
                 continue;
             }
-            $colors[$key] = $change['old'] ?? null;
+            // apply() leaves unchanged colors alone and counts the locked ones
+            $colors[$entry->key] = $entry->old;
         }
 
         $result = $this->apply($colors, $label, $user);
 
-        return new WriteResult($result->count, $result->backupId, $skipped);
+        return new WriteResult($result->count, $result->backupId, $skipped, $result->locked);
+    }
+
+    /**
+     * @param array<string, mixed> $change one entry of a backup
+     */
+    private function judge(array $change): RestoreEntry
+    {
+        $key = (string) $change['key'];
+        $old = $change['old'] ?? null;
+        $new = $change['new'] ?? null;
+        $effect = $this->effect($this->find($key), $old, $new);
+
+        return new RestoreEntry($key, (string) ($change['name'] ?? ''), $old, $new, $effect);
+    }
+
+    private function effect(Customer|Project|Activity|null $entity, ?string $old, ?string $new): RestoreEffect
+    {
+        if ($entity === null) {
+            return RestoreEffect::Deleted;
+        }
+
+        $current = $entity->getColor();
+        $target = $old === null ? null : Oklab::normalizeHex($old);
+        if ($current !== $new) {
+            return $current === $target ? RestoreEffect::Reverted : RestoreEffect::Changed;
+        }
+        if ($current === $target) {
+            return RestoreEffect::Unchanged;
+        }
+
+        return $this->isLocked($entity) ? RestoreEffect::Locked : RestoreEffect::Reset;
     }
 
     /**
@@ -136,7 +230,7 @@ final class ColorWriter
             return null;
         }
 
-        return $this->readFile($this->getDirectory() . '/' . $backupId . '.json');
+        return $this->readFile($this->backupFile($backupId));
     }
 
     /**
@@ -152,21 +246,46 @@ final class ColorWriter
         return $this->entityManager->find(self::ENTITIES[$type], (int) $id);
     }
 
+    private function isLocked(Customer|Project|Activity $entity): bool
+    {
+        return (bool) $entity->getMetaField(GraphBuilder::LOCK_META_FIELD)?->getValue();
+    }
+
     /**
      * @param array<string, mixed> $data
      * @return string backup id, e.g. "backup-20260926-113346-9a3c35"
+     * @throws BackupException
      */
     private function writeBackup(array $data): string
     {
         $dir = $this->getDirectory();
-        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-            throw new \RuntimeException('Cannot create backup directory ' . $dir);
+        // "@": the exception reports the failure with its reason
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+            throw new BackupException('Cannot create backup directory ' . $dir . ': ' . $this->lastError());
         }
 
         $id = 'backup-' . (new \DateTimeImmutable())->format('Ymd-His') . '-' . bin2hex(random_bytes(3));
-        file_put_contents($dir . '/' . $id . '.json', json_encode($data, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));
+        $file = $this->backupFile($id);
+        $json = json_encode($data, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR);
+
+        // a full disk writes only a part
+        if (@file_put_contents($file, $json) !== \strlen($json)) {
+            $reason = $this->lastError();
+            @unlink($file);
+            throw new BackupException('Cannot write backup ' . $file . ': ' . $reason);
+        }
 
         return $id;
+    }
+
+    private function lastError(): string
+    {
+        return error_get_last()['message'] ?? 'unknown reason';
+    }
+
+    private function backupFile(string $backupId): string
+    {
+        return $this->getDirectory() . '/' . $backupId . '.json';
     }
 
     /**

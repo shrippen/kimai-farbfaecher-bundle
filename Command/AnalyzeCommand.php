@@ -10,6 +10,7 @@
 namespace KimaiPlugin\FarbfaecherBundle\Command;
 
 use KimaiPlugin\FarbfaecherBundle\Configuration\FarbfaecherConfiguration;
+use KimaiPlugin\FarbfaecherBundle\Model\ClashLevel;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorEngine;
 use KimaiPlugin\FarbfaecherBundle\Service\ColorPlanner;
 use KimaiPlugin\FarbfaecherBundle\Service\GraphBuilder;
@@ -50,7 +51,7 @@ final class AnalyzeCommand extends Command
         $rows = [];
         foreach (\array_slice($clashes, 0, (int) $input->getOption('limit')) as $clash) {
             $rows[] = [
-                $clash->getLevel(),
+                $clash->getLevel()->value,
                 $clash->a->type,
                 $graph->path($clash->a->getKey()) . ' ' . $clash->colorA,
                 $graph->path($clash->b->getKey()) . ' ' . $clash->colorB,
@@ -69,18 +70,12 @@ final class AnalyzeCommand extends Command
             foreach ($plan['changes'] as $change) {
                 $rows[] = [$change->node->type, $change->path, $change->oldColor . ' (' . $change->oldSource . ')', $change->newColor, $change->reason];
             }
-            $levels = function (array $clashes): string {
-                $count = ['critical' => 0, 'warning' => 0, 'info' => 0];
-                foreach ($clashes as $clash) {
-                    $count[$clash->getLevel()]++;
-                }
-
-                return \sprintf('%d/%d/%d', $count['critical'], $count['warning'], $count['info']);
-            };
+            $levels = fn (array $clashes): string => implode('/', ClashLevel::count($clashes));
             $io->section(\sprintf(
-                'Plan "%s": %d changes, clashes (critical/warning/info) %s → %s (%.2fs)',
+                'Plan "%s": %d changes, clashes (%s) %s → %s (%.2fs)',
                 $scope,
                 \count($plan['changes']),
+                implode('/', array_column(ClashLevel::cases(), 'value')),
                 $levels($plan['before']),
                 $levels($plan['after']),
                 microtime(true) - $started
@@ -89,7 +84,7 @@ final class AnalyzeCommand extends Command
 
             $rows = [];
             foreach (\array_slice($plan['after'], 0, (int) $input->getOption('limit')) as $clash) {
-                $rows[] = [$clash->getLevel(), $clash->a->type, $clash->a->name . ' ' . $clash->colorA, $clash->b->name . ' ' . $clash->colorB, number_format($clash->distance, 1), $clash->cooccurrenceWeeks];
+                $rows[] = [$clash->getLevel()->value, $clash->a->type, $clash->a->name . ' ' . $clash->colorA, $clash->b->name . ' ' . $clash->colorB, number_format($clash->distance, 1), $clash->cooccurrenceWeeks];
             }
             $io->section('Remaining clashes');
             $io->table(['level', 'type', 'A', 'B', 'ΔE', 'weeks'], $rows);

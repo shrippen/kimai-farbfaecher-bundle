@@ -1,0 +1,71 @@
+{% extends 'base.html.twig' %}
+{% import '@Farbfaecher/_kit/macros.html.twig' as kit %}
+{% import '@Farbfaecher/_macros.html.twig' as ff %}
+{% import 'macros/datatables.html.twig' as tables %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    {% include '@Farbfaecher/_kit/assets.html.twig' with {kpu_part: 'css'} %}
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    {% include '@Farbfaecher/_kit/assets.html.twig' with {kpu_part: 'js'} %}
+{% endblock %}
+
+{% block page_intro %}
+    {{ kit.context_line([preview.label, date(preview.created)|date_time, preview.user]) }}
+    {{ parent() }}
+{% endblock %}
+
+{% block page_content_start %}
+    {{ kit.result_callouts() }}
+    {{ parent() }}
+{% endblock %}
+
+{# a color of the backup, null = the entity had none #}
+{% macro stored(color) %}
+    {% import '@Farbfaecher/_macros.html.twig' as ff %}
+    {% if color %}
+        {{ ff.mark(color) }} <span class="kpu-num small">{{ color }}</span>
+    {% else %}
+        <span class="text-secondary small">{{ 'farbfaecher.source.generated'|trans }}</span>
+    {% endif %}
+{% endmacro %}
+
+{% block main %}
+    <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title">{{ 'farbfaecher.history.entries'|trans }}</h3></div>
+        {% set columns = {
+            'type': {class: 'd-none d-md-table-cell w-min', orderBy: false, title: 'farbfaecher.column.type'},
+            'entity': {class: 'alwaysVisible', orderBy: false, title: 'farbfaecher.column.entity'},
+            'colors': {class: 'alwaysVisible w-min', orderBy: false, title: 'farbfaecher.column.change'},
+            'effect': {class: 'alwaysVisible', orderBy: false, title: 'farbfaecher.column.effect'},
+        } %}
+        {{ tables.datatable_header('farbfaecher_restore', columns, null, {boxClass: 'kpu-table-wrap', columnConfig: false, sticky: false}) }}
+            {% for entry in preview.entries %}
+                <tr>
+                    <td class="{{ datatable_column_class('farbfaecher_restore', 'type') }} text-secondary">{{ ff.type_label(entry.type) }}</td>
+                    <td class="{{ datatable_column_class('farbfaecher_restore', 'entity') }}">{{ entry.name }}</td>
+                    <td class="{{ datatable_column_class('farbfaecher_restore', 'colors') }}">
+                        <span class="ff-pair">
+                            {{ _self.stored(entry.old) }}
+                            <span class="ff-arrow" aria-hidden="true">{{ icon('right') }}</span>
+                            {{ _self.stored(entry.new) }}
+                        </span>
+                    </td>
+                    <td class="{{ datatable_column_class('farbfaecher_restore', 'effect') }} text-secondary">{{ ('farbfaecher.effect.' ~ entry.effect.value)|trans }}</td>
+                </tr>
+            {% endfor %}
+        {{ tables.data_table_footer(null, null, null) }}
+        <div class="card-footer">
+            {% if preview.canRestore %}
+                <a href="#" class="btn btn-primary" data-kpu-post="{{ path('farbfaecher_restore', {backup: preview.backupId}) }}" data-kpu-token="{{ csrf_token('farbfaecher') }}">
+                    {{ icon('fas fa-rotate-left', true) }} {{ 'farbfaecher.history.restore'|trans }}
+                </a>
+            {% else %}
+                <span class="text-secondary small">{{ 'farbfaecher.history.nothing'|trans }}</span>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

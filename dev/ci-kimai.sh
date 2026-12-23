@@ -9,7 +9,8 @@ KIMAI_VERSION="${KIMAI_VERSION:-2.67.0}"
 
 git clone --quiet --depth 1 --branch "$KIMAI_VERSION" https://github.com/kimai/kimai.git "$DIR"
 cd "$DIR"
-composer install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts
+# with dev packages: dev/ci.sh runs the plugin's tests with Kimai's PHPUnit
+composer install --optimize-autoloader --no-interaction --no-progress --no-scripts
 
 cat > .env.local <<ENV
 APP_ENV=prod

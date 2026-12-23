@@ -31,19 +31,16 @@ final class Clash
         return $this->weight * (1 - $this->distance / $this->threshold);
     }
 
-    /**
-     * @return 'critical'|'warning'|'info'
-     */
-    public function getLevel(): string
+    public function getLevel(): ClashLevel
     {
         if ($this->distance < $this->threshold * 0.4 && $this->weight >= 1.0) {
-            return 'critical';
+            return ClashLevel::Critical;
         }
         if ($this->getSeverity() >= 0.3) {
-            return 'warning';
+            return ClashLevel::Warning;
         }
 
-        return 'info';
+        return ClashLevel::Info;
     }
 
     public function involves(string $key): bool

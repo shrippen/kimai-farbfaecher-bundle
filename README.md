@@ -14,7 +14,8 @@ Gestalter Farben nebeneinanderlegen.
   - Umfang: Clashes beheben, fehlende Farben ergänzen oder alles neu färben.
   - Strategie *zusammenhängend*: Projekte im Farbton ihres Kunden, Tätigkeiten nahe ihrem Projekt.
   - Strategie *maximal unterscheidbar*: jede Farbe möglichst weit weg von allen anderen.
-  - Übernehmen per Sammelauswahl, danach 15 Minuten „Rückgängig“. Jeder Stand wird gesichert und lässt sich aus dem Verlauf wiederherstellen.
+  - Übernehmen per Sammelauswahl, danach 15 Minuten „Rückgängig“. Jeder Stand wird gesichert und lässt sich aus dem Verlauf wiederherstellen. „Änderungen ansehen“ zeigt dort je Eintrag, was das ändern würde. Der Verlauf zeigt 20 Stände je Seite.
+- **Farbschema-Datei:** alle eigenen Farben als YAML exportieren und in einem anderen Kimai importieren. Zugeordnet wird über die Namen (Kunde, Projekt, Tätigkeit); vor dem Übernehmen kommt die Vorschau mit den übersprungenen Einträgen, danach gibt es „Rückgängig“ und den Verlauf.
 - **Palette:** Vorschläge lehnen sich an Kimais Farbliste an (`theme.color_choices`), mit Knust also an Gruvbox. Alternativ gibt es den freien Farbraum.
 - **Größe der Palette:** Optional vergibt Farbfächer nur N Farben (0 = unbegrenzt). Gewählt werden die N Farben mit dem größten gegenseitigen Abstand, bei der Kimai-Farbliste zuerst deren Farben. Weniger Farben sind deutlicher unterscheidbar, wiederholen sich aber eher.
 - **Farbfeld** in Kunden-, Projekt- und Tätigkeitsformularen:
@@ -24,6 +25,15 @@ Gestalter Farben nebeneinanderlegen.
 - **„Farbe sperren“** pro Eintrag: Farbfächer ändert diese Farbe nie.
 
 Einstellungen: System → Einstellungen → Farbfächer. Berechtigung: `farbfaecher` (Admin, Super-Admin).
+
+## Update-Hinweis
+
+Gibt es eine neuere Version, zeigt die Übersicht einen Hinweis mit Link zur Release-Seite.
+
+- Abgerufen wird `https://shrippen.github.io/versions.json`, ohne Parameter, höchstens einmal am Tag; scheitert der Abruf, wieder beim nächsten Aufruf der Übersicht.
+- Nur im Browser von Nutzern mit dem Recht `plugins`.
+- Es wird nichts geladen oder installiert.
+- Abschalten: System → Einstellungen → Farbfächer → „Nach Updates suchen“.
 
 ## Installation
 
@@ -54,7 +64,8 @@ Beides liegt in `.github/workflows` und läuft nur auf dem GitHub-Spiegel; die C
 (git.arianw.de) als Commit-Status `github / test`.
 
 - **CI** (jeder Push): Strukturgrenzen (`tools/structure-check.py`), PHP-Lint 8.1–8.4, JS-Syntax, Übersetzungen reproduzierbar aus
-  `dev/translations.php`, dann das Plugin-ZIP in ein frisches Kimai 2.67 mit MariaDB installieren und testen (`dev/ci.sh`).
+  `dev/translations.php`, dann das Plugin-ZIP in ein frisches Kimai 2.67 mit MariaDB installieren und testen (`dev/ci.sh`:
+  PHPUnit aus `dev/tests/`, Seiten, Übernehmen, Rückgängig, Wiederherstellen).
 - **Release** (Tag `vX.Y.Z`): Version = `composer.json`, CHANGELOG-Abschnitt `## [X.Y.Z] — <Datum>`
   (nicht „unveröffentlicht“). Baut `FarbfaecherBundle-X.Y.Z.zip`, testet genau dieses ZIP in Kimai, legt das GitHub-Release
   mit den CHANGELOG-Notizen an und hängt das ZIP an. Das Release auf Gitea bekommt kein ZIP.
@@ -63,7 +74,7 @@ Beides liegt in `.github/workflows` und läuft nur auf dem GitHub-Spiegel; die C
 git tag v0.1.0 && git push origin v0.1.0     # Gitea spiegelt den Tag nach GitHub, dort entsteht das Release
 ```
 
-`dev/ci.sh <kimai-dir> <zip>` läuft auch lokal gegen ein installiertes Kimai (`DATABASE_URL` setzen).
+`dev/ci.sh <kimai-dir> <zip>` läuft auch lokal gegen ein Kimai, das mit Dev-Paketen installiert ist (`dev/ci-kimai.sh`; `DATABASE_URL` setzen).
 
 ## Aufbau
 
@@ -84,6 +95,7 @@ ColorWriter       schreibt Farben, sichert jeden Stand als JSON, stellt nur Unve
 - *Zusammenhängend* und *maximal unterscheidbar* widersprechen sich: Geschwister im selben Farbton liegen enger beieinander.
 - Die Palette „Kimai-Farbliste“ ist kleiner als der freie Farbraum, dadurch bleiben eher Clashes übrig. Eine begrenzte Palettengröße verstärkt das: Bei mehr Einträgen als Farben wiederholen sich Farben, die Analyse zeigt das als Clashes.
 - Farben werden direkt gespeichert, Kimais Update-Events laufen dabei nicht.
+- Eine Farbschema-Datei darf höchstens 512 KB groß sein, das sind rund 5000 Farben. Ein größerer Export lässt sich nicht wieder importieren.
 
 ## Lizenz
 

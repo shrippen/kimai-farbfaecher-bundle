@@ -16,21 +16,23 @@ suggests colours.
 | Path | Its one task |
 |---|---|
 | `Color/` | Colour math and nothing else: conversions and distance in OKLab (`Oklab`), which colours may be suggested (`ColorStyle`), the candidates on a grid (`CandidatePalette`, `Candidate`). Knows neither Kimai nor the model. |
-| `Model/` | The data the plugin works on, as snapshots: every entry with its colour and where it comes from (`ColorNode`), how close two entries are in daily use (`ColorGraph`), a clash, a planned change, the result of a write. |
+| `Model/` | The data the plugin works on, as snapshots: every entry with its colour and where it comes from (`ColorNode`), how close two entries are in daily use (`ColorGraph`), a clash and its levels (`ClashLevel`), a planned change, the result of a write, what a restore would do. |
 | `Configuration/` | The plugin's settings, read from Kimai's system configuration, with their defaults. |
 | `Service/GraphBuilder.php` | Reads: loads customers, projects, activities and their shared use from the database into the model. |
 | `Service/ColorEngine.php` | Judges: finds clashes, ranks candidate colours for one entry. |
 | `Service/ColorPlanner.php` | Plans: new colours for many entries at once. |
-| `Service/ColorWriter.php` | Writes: sets colours on Kimai's entities and keeps a backup of every batch for undo and restore. |
+| `Service/ColorMap.php` | Places: where every colour sits on the colour map of the overview. |
+| `Service/ColorWriter.php` | Writes: sets colours on Kimai's entities and keeps a backup of every batch for undo and restore; says what a restore would do. |
+| `Service/ColorScheme.php` | Exchanges: writes the own colours as a YAML file and reads such a file into planned changes. |
 | `Service/SessionStore.php` | Short-lived state in the user's session (the plan waiting for confirmation). |
-| `Controller/` | The pages (overview, plan preview) and actions (apply, undo, restore, suggest). |
+| `Controller/` | The pages (overview, plan preview, one batch of the history) and actions (apply, undo, restore, export and import of the colour file, suggest). |
 | `Command/` | The console command that analyses and plans. |
-| `Form/` | The plan form; the free colour field that replaces Kimai's colour list in its edit forms. |
+| `Form/` | The plan form and the upload of a colour file; the free colour field that replaces Kimai's colour list in its edit forms. |
 | `EventSubscriber/` | Hooks into Kimai: menu, permissions, page actions, settings page, the "lock colour" field, colour for new entries, stylesheet and script on every page. |
 | `Resources/views/`, `Resources/assets/` | Templates and their shared macros; the plugin's stylesheet and the script of the colour field. `Resources/views/_kit/` is the vendored Kimai plugin kit, never edited here. |
 | `Resources/translations/` | All texts, German and English. Generated from `dev/translations.php`, never edited by hand; `kpu.*.xlf` are the kit's texts, vendored. |
 | `FarbfaecherBundle.php`, `DependencyInjection/`, `Resources/config/` | Registration in Kimai: services and routes. |
-| `dev/`, `demo/`, `scripts/`, `tools/` | Not part of the plugin zip: the source of the texts and the end-to-end check in a local Kimai, demo data, release and check scripts. |
+| `dev/`, `demo/`, `scripts/`, `tools/` | Not part of the plugin zip: the source of the texts, the tests (`dev/tests/`) and the end-to-end check in a local Kimai, demo data, release and check scripts. |
 | `docs/` | The landing page. |
 
 ## Layers
@@ -77,7 +79,7 @@ suggests colours.
 
 | Change | Touch |
 |---|---|
-| A rule of how colours are judged or ranked | `Service/ColorEngine.php` (planning: `Service/ColorPlanner.php`); pure math in `Color/`; a test |
+| A rule of how colours are judged or ranked | `Service/ColorEngine.php` (planning: `Service/ColorPlanner.php`); pure math in `Color/`; a test in `dev/tests/` |
 | A new setting | `Configuration/FarbfaecherConfiguration.php`, `EventSubscriber/SystemConfigurationSubscriber.php`, its texts in `dev/translations.php`, README |
 | Something new known about an entry | `Model/ColorNode.php`, `Service/GraphBuilder.php` |
 | A new level of a clash or source of a colour | Its enum in `Model/`, its texts |
@@ -93,17 +95,7 @@ suggests colours.
 
 - The ranking helper lies in `Color/` and uses the model, so `Color/` and `Model/`
   depend on each other (`AUDIT.md`, finding 4).
-- The discount for hidden entries stands in three places (`AUDIT.md`, finding 1); the
-  colour distance is computed in three places (`AUDIT.md`, finding 5); thresholds
-  and fallback values stand several times, partly with different numbers
-  (`AUDIT.md`, finding 6).
-- The levels of a clash are spelled out eight times in PHP, templates and script, two
-  versions disagree (`AUDIT.md`, finding 2); where a colour comes from is a loose word
-  in six files (`AUDIT.md`, finding 8).
-- `ColorWriter` writes first and saves the backup after; apply and restore do not
-  check the lock, only the planner does (not in `AUDIT.md`; bugs).
+- Where a colour comes from is a loose word in six files (`AUDIT.md`, finding 8).
 - The controller computes the content of the overview itself
   (`AUDIT.md`, finding 9).
 - Some functions and parameters nothing uses (`AUDIT.md`, finding 7).
-- Calculation, planning and writing have no tests of their own; the end-to-end check
-  calls neither apply, undo nor restore (`AUDIT.md`, finding 3).

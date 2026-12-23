@@ -10,6 +10,10 @@
         <source>farbfaecher.title_plan</source>
         <target>Farbfächer · Proposal</target>
       </trans-unit>
+      <trans-unit id="mijriSd" resname="farbfaecher.title_history">
+        <source>farbfaecher.title_history</source>
+        <target>Farbfächer · History</target>
+      </trans-unit>
       <trans-unit id="y2rpdb1" resname="farbfaecher.action.settings">
         <source>farbfaecher.action.settings</source>
         <target>Settings</target>
@@ -270,6 +274,134 @@
         <source>farbfaecher.history.restored</source>
         <target>Older state restored</target>
       </trans-unit>
+      <trans-unit id="-wvvIDk" resname="farbfaecher.history.details">
+        <source>farbfaecher.history.details</source>
+        <target>View changes</target>
+      </trans-unit>
+      <trans-unit id="MFwlArl" resname="farbfaecher.history.entries">
+        <source>farbfaecher.history.entries</source>
+        <target>Changed entries</target>
+      </trans-unit>
+      <trans-unit id="Q3lnFs9" resname="farbfaecher.history.nothing">
+        <source>farbfaecher.history.nothing</source>
+        <target>Restoring would not change any color.</target>
+      </trans-unit>
+      <trans-unit id="j8a_GAF" resname="farbfaecher.column.change">
+        <source>farbfaecher.column.change</source>
+        <target>Change back then</target>
+      </trans-unit>
+      <trans-unit id="zC-pCVw" resname="farbfaecher.column.effect">
+        <source>farbfaecher.column.effect</source>
+        <target>On restore</target>
+      </trans-unit>
+      <trans-unit id="AD320jC" resname="farbfaecher.effect.reset">
+        <source>farbfaecher.effect.reset</source>
+        <target>Is reset</target>
+      </trans-unit>
+      <trans-unit id="hNAP5iQ" resname="farbfaecher.effect.unchanged">
+        <source>farbfaecher.effect.unchanged</source>
+        <target>Already has the old color</target>
+      </trans-unit>
+      <trans-unit id="YwlHqyZ" resname="farbfaecher.effect.reverted">
+        <source>farbfaecher.effect.reverted</source>
+        <target>Already has the old color</target>
+      </trans-unit>
+      <trans-unit id="eZddEbb" resname="farbfaecher.effect.changed">
+        <source>farbfaecher.effect.changed</source>
+        <target>Skipped: changed since</target>
+      </trans-unit>
+      <trans-unit id="BnZudEO" resname="farbfaecher.effect.locked">
+        <source>farbfaecher.effect.locked</source>
+        <target>Skipped: locked</target>
+      </trans-unit>
+      <trans-unit id="HKZoZ_9" resname="farbfaecher.effect.deleted">
+        <source>farbfaecher.effect.deleted</source>
+        <target>Skipped: deleted</target>
+      </trans-unit>
+      <trans-unit id="lRyGn2l" resname="farbfaecher.scheme.title">
+        <source>farbfaecher.scheme.title</source>
+        <target>Color scheme file</target>
+      </trans-unit>
+      <trans-unit id="dMZgnJY" resname="farbfaecher.scheme.export">
+        <source>farbfaecher.scheme.export</source>
+        <target>Export colors</target>
+      </trans-unit>
+      <trans-unit id="VL2SwG0" resname="farbfaecher.history.imported">
+        <source>farbfaecher.history.imported</source>
+        <target>Color scheme imported</target>
+      </trans-unit>
+      <trans-unit id="ikxoZiI" resname="farbfaecher.import.file">
+        <source>farbfaecher.import.file</source>
+        <target>Import a file</target>
+      </trans-unit>
+      <trans-unit id="sDLijpg" resname="farbfaecher.import.help">
+        <source>farbfaecher.import.help</source>
+        <target>An exported YAML file. Entries are matched by their names. A preview comes first.</target>
+      </trans-unit>
+      <trans-unit id="dW9Gggz" resname="farbfaecher.import.submit">
+        <source>farbfaecher.import.submit</source>
+        <target>Show preview</target>
+      </trans-unit>
+      <trans-unit id="nr2zVll" resname="farbfaecher.import.skipped">
+        <source>farbfaecher.import.skipped</source>
+        <target>Skipped entries</target>
+      </trans-unit>
+      <trans-unit id="Y9oiljm" resname="farbfaecher.import.error.upload">
+        <source>farbfaecher.import.error.upload</source>
+        <target>The file was not accepted. Reload the page and choose it again.</target>
+      </trans-unit>
+      <trans-unit id="q-TMKiP" resname="farbfaecher.import.error.size">
+        <source>farbfaecher.import.error.size</source>
+        <target>The file is larger than 512 KB.</target>
+      </trans-unit>
+      <trans-unit id="N6CcqmT" resname="farbfaecher.import.error.yaml">
+        <source>farbfaecher.import.error.yaml</source>
+        <target>The file is not readable YAML or is indented too deeply.</target>
+      </trans-unit>
+      <trans-unit id="zaDwllD" resname="farbfaecher.import.error.structure">
+        <source>farbfaecher.import.error.structure</source>
+        <target>This is not a color scheme file: "format" and the list "colors" are expected.</target>
+      </trans-unit>
+      <trans-unit id="I7DGylc" resname="farbfaecher.import.error.format">
+        <source>farbfaecher.import.error.format</source>
+        <target>Unknown format: only "format: 1" is read.</target>
+      </trans-unit>
+      <trans-unit id="IIpC3VJ" resname="farbfaecher.import.error.type">
+        <source>farbfaecher.import.error.type</source>
+        <target>Entry %number%: "type" must be customer, project or activity.</target>
+      </trans-unit>
+      <trans-unit id="HXbAGVp" resname="farbfaecher.import.error.path">
+        <source>farbfaecher.import.error.path</source>
+        <target>Entry %number%: "path" must be the list of names (customer, project, activity).</target>
+      </trans-unit>
+      <trans-unit id="82n8lAM" resname="farbfaecher.import.error.color">
+        <source>farbfaecher.import.error.color</source>
+        <target>Entry %number%: "color" is not a color like '#3a7bd5'.</target>
+      </trans-unit>
+      <trans-unit id="WhDSk-v" resname="farbfaecher.skip.missing">
+        <source>farbfaecher.skip.missing</source>
+        <target>Does not exist here</target>
+      </trans-unit>
+      <trans-unit id="3bj5-Ir" resname="farbfaecher.skip.ambiguous">
+        <source>farbfaecher.skip.ambiguous</source>
+        <target>Name exists more than once here</target>
+      </trans-unit>
+      <trans-unit id="WF9Y51m" resname="farbfaecher.skip.duplicate">
+        <source>farbfaecher.skip.duplicate</source>
+        <target>Name is in the file more than once</target>
+      </trans-unit>
+      <trans-unit id="S7LQIi8" resname="farbfaecher.skip.locked">
+        <source>farbfaecher.skip.locked</source>
+        <target>Locked</target>
+      </trans-unit>
+      <trans-unit id="55nariN" resname="farbfaecher.skip.no_color">
+        <source>farbfaecher.skip.no_color</source>
+        <target>Means "no color" in Kimai</target>
+      </trans-unit>
+      <trans-unit id="2lBRca6" resname="farbfaecher.reason.import">
+        <source>farbfaecher.reason.import</source>
+        <target>From the file</target>
+      </trans-unit>
       <trans-unit id="j9bTrQB" resname="farbfaecher.reason.missing">
         <source>farbfaecher.reason.missing</source>
         <target>Had no color</target>
@@ -302,6 +434,10 @@
         <source>farbfaecher.result.skipped</source>
         <target>{1}One entry was changed in the meantime and stays as it is.|[0,Inf[%count% entries were changed in the meantime and stay as they are.</target>
       </trans-unit>
+      <trans-unit id="K7EBdas" resname="farbfaecher.result.locked">
+        <source>farbfaecher.result.locked</source>
+        <target>{1}One entry is locked and keeps its color.|[0,Inf[%count% entries are locked and keep their color.</target>
+      </trans-unit>
       <trans-unit id="aCRYZJY" resname="farbfaecher.error.plan_expired">
         <source>farbfaecher.error.plan_expired</source>
         <target>The proposal has expired. Calculate it again.</target>
@@ -309,6 +445,10 @@
       <trans-unit id="wtK994q" resname="farbfaecher.error.undo_expired">
         <source>farbfaecher.error.undo_expired</source>
         <target>Undo is no longer possible. Restore the state from the history.</target>
+      </trans-unit>
+      <trans-unit id="-ZQvuHe" resname="farbfaecher.error.backup_failed">
+        <source>farbfaecher.error.backup_failed</source>
+        <target>The backup could not be written, so no color was changed. Check permissions and disk space of var/data/farbfaecher.</target>
       </trans-unit>
       <trans-unit id="zTUkvlm" resname="farbfaecher.locked">
         <source>farbfaecher.locked</source>
