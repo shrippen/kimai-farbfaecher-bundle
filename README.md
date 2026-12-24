@@ -16,6 +16,7 @@ Gestalter Farben nebeneinanderlegen.
   - Strategie *maximal unterscheidbar*: jede Farbe möglichst weit weg von allen anderen.
   - Übernehmen per Sammelauswahl, danach 15 Minuten „Rückgängig“. Jeder Stand wird gesichert und lässt sich aus dem Verlauf wiederherstellen. „Änderungen ansehen“ zeigt dort je Eintrag, was das ändern würde. Der Verlauf zeigt 20 Stände je Seite und behält die neuesten 100; ältere löscht die nächste Farbänderung.
 - **Farbschema-Datei:** alle eigenen Farben als YAML exportieren und in einem anderen Kimai importieren. Zugeordnet wird über die Namen (Kunde, Projekt, Tätigkeit); vor dem Übernehmen kommt die Vorschau mit den übersprungenen Einträgen, danach gibt es „Rückgängig“ und den Verlauf.
+- **Rot-Grün-Sehschwäche** (optional): Farben müssen sich auch unter simulierter Deuteranopie und Protanopie unterscheiden.
 - **Palette:** Vorschläge lehnen sich an Kimais Farbliste an (`theme.color_choices`), mit Knust also an Gruvbox. Alternativ gibt es den freien Farbraum.
 - **Größe der Palette:** Optional vergibt Farbfächer nur N Farben (0 = unbegrenzt). Gewählt werden die N Farben mit dem größten gegenseitigen Abstand, bei der Kimai-Farbliste zuerst deren Farben. Weniger Farben sind deutlicher unterscheidbar, wiederholen sich aber eher.
 - **Farbfeld** in Kunden-, Projekt- und Tätigkeitsformularen:
@@ -24,7 +25,8 @@ Gestalter Farben nebeneinanderlegen.
 - **Automatische Farbe** für neue Einträge ohne Farbe, auch über die API.
 - **„Farbe sperren“** pro Eintrag: Farbfächer ändert diese Farbe nie.
 
-Einstellungen: System → Einstellungen → Farbfächer. Berechtigung: `farbfaecher` (Admin, Super-Admin).
+Einstellungen: System → Einstellungen → Farbfächer, u. a. Clash-Schwelle (ΔE), Zeitraum für gemeinsame Nutzung, inaktive Einträge.
+Berechtigung: `farbfaecher` (Admin, Super-Admin).
 
 ## Update-Hinweis
 
@@ -35,11 +37,18 @@ Gibt es eine neuere Version, zeigt die Übersicht einen Hinweis mit Link zur Rel
 - Es wird nichts geladen oder installiert.
 - Abschalten: System → Einstellungen → Farbfächer → „Nach Updates suchen“.
 
+## Voraussetzungen
+
+Kimai 2.67 oder neuer, PHP 8.1 oder neuer.
+
 ## Installation
 
+Das ZIP eines [Releases](https://github.com/shrippen/kimai-farbfaecher-bundle/releases) nach `var/plugins/` entpacken
+oder den Quellbaum als `var/plugins/FarbfaecherBundle` kopieren. Danach als Webserver-Benutzer (Docker:
+`docker exec -u www-data …`):
+
 ```bash
-cp -r . /opt/kimai/var/plugins/FarbfaecherBundle
-bin/console kimai:reload
+/opt/kimai/bin/console kimai:reload
 ```
 
 Keine Migration: Die Sperre ist ein Kimai-Meta-Feld, Einstellungen liegen in Kimais Konfiguration, Sicherungen in
@@ -49,7 +58,7 @@ Keine Migration: Die Sperre ist ein Kimai-Meta-Feld, Einstellungen liegen in Kim
 
 ```bash
 dev/reset.sh            # frisches Kimai 2.67 mit Beispieldaten: http://localhost:8093
-dev/reset.sh --knust    # dazu das Knust-Theme aus ../Kimai Knust
+dev/reset.sh --knust    # dazu das Knust-Theme aus ../Kante/kimai/knust
 docker compose -f dev/compose.yaml exec --user www-data kimai \
     bin/console kimai:farbfaecher:analyze --plan clashes      # Vorschau auf der Konsole, schreibt nichts
 ```
@@ -77,6 +86,8 @@ git tag v0.1.0 && git push origin v0.1.0     # Gitea spiegelt den Tag nach GitHu
 `dev/ci.sh <kimai-dir> <zip>` läuft auch lokal gegen ein Kimai, das mit Dev-Paketen installiert ist (`dev/ci-kimai.sh`; `DATABASE_URL` setzen).
 
 ## Aufbau
+
+Regeln und Schichten: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```
 GraphBuilder      Kunden, Projekte, Tätigkeiten + gemeinsame Nutzung (Zeiteinträge je Benutzer und Woche)
