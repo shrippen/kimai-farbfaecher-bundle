@@ -44,11 +44,11 @@ Kimai 2.67 oder neuer, PHP 8.1 oder neuer.
 ## Installation
 
 Das ZIP eines [Releases](https://github.com/shrippen/kimai-farbfaecher-bundle/releases) nach `var/plugins/` entpacken
-oder aus dem Quellbaum kopieren. Danach als Webserver-Benutzer (Docker: `docker exec -u www-data …`):
+oder den Quellbaum als `var/plugins/FarbfaecherBundle` kopieren. Danach als Webserver-Benutzer (Docker:
+`docker exec -u www-data …`):
 
 ```bash
-cp -r . /opt/kimai/var/plugins/FarbfaecherBundle
-bin/console kimai:reload
+/opt/kimai/bin/console kimai:reload
 ```
 
 Keine Migration: Die Sperre ist ein Kimai-Meta-Feld, Einstellungen liegen in Kimais Konfiguration, Sicherungen in
